@@ -1,0 +1,319 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}Earnings & Statistics{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1><i class="bi bi-graph-up-arrow"></i> Earnings & Financial Statistics</h1>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-success text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50">Total Earnings</h6>
+                            <h2 class="mb-0">€{{ "%.2f"|format(earnings.total / 100) }}</h2>
+                        </div>
+                        <i class="bi bi-cash-stack" style="font-size: 3rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card bg-primary text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50">Pending</h6>
+                            <h2 class="mb-0">€{{ "%.2f"|format(earnings.pending / 100) }}</h2>
+                        </div>
+                        <i class="bi bi-hourglass-split" style="font-size: 3rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card bg-warning text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50">Avg per Booking</h6>
+                            <h2 class="mb-0">€{{ "%.2f"|format(earnings.average_booking / 100) }}</h2>
+                        </div>
+                        <i class="bi bi-calculator" style="font-size: 3rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card bg-info text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50">This Month</h6>
+                            <h2 class="mb-0">€{{ "%.2f"|format(earnings.this_month / 100) }}</h2>
+                        </div>
+                        <i class="bi bi-calendar-month" style="font-size: 3rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-start border-success border-4">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2"><i class="bi bi-trophy"></i> Best Month</h6>
+                    <h4 class="mb-0">{{ earnings.best_month_name or 'N/A' }}</h4>
+                    <small class="text-success">€{{ "%.2f"|format(earnings.best_month_revenue / 100) if earnings.best_month_revenue else '0.00' }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-start border-primary border-4">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2"><i class="bi bi-graph-up"></i> Growth Rate</h6>
+                    <h4 class="mb-0 {{ 'text-success' if earnings.growth_rate >= 0 else 'text-danger' }}">
+                        {{ "%.0f"|format(earnings.growth_rate) }}%
+                        <i class="bi bi-arrow-{{ 'up' if earnings.growth_rate >= 0 else 'down' }}"></i>
+                    </h4>
+                    <small class="text-muted">vs last month</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-start border-warning border-4">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2"><i class="bi bi-calendar-range"></i> Projected This Year</h6>
+                    <h4 class="mb-0">€{{ "%.0f"|format(earnings.year_projection / 100) if earnings.year_projection else '0' }}</h4>
+                    <small class="text-muted">based on current rate</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Monthly Revenue</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="revenueChart" height="80"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Revenue by Status</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Breakdown Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-table"></i> Earnings Breakdown</h5>
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportToCSV()">
+                        <i class="bi bi-download"></i> Export CSV
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Event</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Quoted Price</th>
+                                    <th>Deposit Paid</th>
+                                    <th>Balance Due</th>
+                                    <th>Payment Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if bookings %}
+                                    {% for booking in bookings %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ booking.event_name }}</strong>
+                                            {% if booking.client_name %}
+                                            <br><small class="text-muted">{{ booking.client_name }}</small>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ booking.event_date or 'TBD' }}</td>
+                                        <td>
+                                            {% if booking.booking_status == 'confirmed' %}
+                                                <span class="badge bg-success">Confirmed</span>
+                                            {% elif booking.booking_status == 'pending' %}
+                                                <span class="badge bg-warning">Pending</span>
+                                            {% elif booking.booking_status == 'completed' %}
+                                                <span class="badge bg-info">Completed</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ booking.booking_status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td><strong>€{{ "%.2f"|format(booking.quoted_price / 100) }}</strong></td>
+                                        <td>
+                                            {% if booking.deposit_paid > 0 %}
+                                                <span class="text-success">€{{ "%.2f"|format(booking.deposit_paid / 100) }}</span>
+                                            {% else %}
+                                                <span class="text-muted">€0.00</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if booking.balance_due > 0 %}
+                                                <span class="text-warning">€{{ "%.2f"|format(booking.balance_due / 100) }}</span>
+                                            {% else %}
+                                                <span class="text-muted">€0.00</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if booking.payment_status == 'paid' %}
+                                                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Paid</span>
+                                            {% elif booking.payment_status == 'partial' %}
+                                                <span class="badge bg-warning"><i class="bi bi-clock"></i> Partial</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary"><i class="bi bi-x-circle"></i> Pending</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted py-5">
+                                            <i class="bi bi-inbox" style="font-size: 4rem;"></i>
+                                            <p class="mt-2">No earnings data yet</p>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Monthly Revenue Chart
+    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+    new Chart(revenueCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_labels | tojson }},
+            datasets: [{
+                label: 'Revenue (€)',
+                data: {{ chart_data | tojson }},
+                backgroundColor: 'rgba(25, 135, 84, 0.7)',
+                borderColor: 'rgb(25, 135, 84)',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '€' + (value / 100).toFixed(0);
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Status Revenue Chart
+    const statusRevenueCtx = document.getElementById('statusRevenueChart').getContext('2d');
+    new Chart(statusRevenueCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Paid', 'Partial', 'Pending'],
+            datasets: [{
+                data: [
+                    {{ earnings.paid }},
+                    {{ earnings.partial }},
+                    {{ earnings.pending }}
+                ],
+                backgroundColor: [
+                    'rgb(25, 135, 84)',
+                    'rgb(255, 193, 7)',
+                    'rgb(108, 117, 125)'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': €' + (context.parsed / 100).toFixed(2);
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Export to CSV
+    function exportToCSV() {
+        const bookings = {{ bookings | tojson }};
+
+        // CSV Header
+        let csv = 'Event,Client,Date,Status,Quoted Price,Deposit Paid,Balance Due,Payment Status\n';
+
+        // CSV Rows
+        bookings.forEach(booking => {
+            csv += `"${booking.event_name}","${booking.client_name || ''}","${booking.event_date || 'TBD'}","${booking.booking_status}",`;
+            csv += `€${(booking.quoted_price / 100).toFixed(2)},€${(booking.deposit_paid / 100).toFixed(2)},`;
+            csv += `€${(booking.balance_due / 100).toFixed(2)},"${booking.payment_status}"\n`;
+        });
+
+        // Download
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `earnings_${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+    }
+</script>
+{% endblock %}

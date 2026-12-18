@@ -1,0 +1,370 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-speedometer2"></i> Vendor Dashboard</h2>
+            <p class="text-muted">Welcome back, {{ vendor.business_name }}! Here's your business overview.</p>
+        </div>
+        <div class="col-auto">
+            <a href="/vendor/opportunities" class="btn text-white" style="background: linear-gradient(135deg, var(--ef-primary), var(--ef-secondary)); border: none; border-radius: 8px;">
+                <i class="bi bi-binoculars"></i> Find Opportunities
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <a href="/vendor/bookings" class="text-decoration-none">
+                <div class="card stat-card h-100 hover-lift">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Total Bookings</h6>
+                                <h2 class="mb-0 text-dark">{{ stats.total_bookings }}</h2>
+                            </div>
+                            <div style="font-size: 2.5rem; color: var(--ef-primary);">
+                                <i class="bi bi-calendar-check"></i>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-arrow-up text-success"></i> {{ stats.confirmed }} confirmed
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="/vendor/bookings?status=pending" class="text-decoration-none">
+                <div class="card stat-card h-100 hover-lift">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Pending Requests</h6>
+                                <h2 class="mb-0 text-dark">{{ stats.pending }}</h2>
+                            </div>
+                            <div class="text-warning" style="font-size: 2.5rem;">
+                                <i class="bi bi-clock-history"></i>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            Awaiting your response
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="/vendor/bookings?status=completed" class="text-decoration-none">
+                <div class="card stat-card h-100 hover-lift">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Completed</h6>
+                                <h2 class="mb-0 text-dark">{{ stats.completed }}</h2>
+                            </div>
+                            <div class="text-success" style="font-size: 2.5rem;">
+                                <i class="bi bi-trophy"></i>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            Successfully delivered
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="/vendor/opportunities" class="text-decoration-none">
+                <div class="card stat-card h-100 hover-lift">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Opportunities</h6>
+                                <h2 class="mb-0 text-dark">{{ briefing.action_needed|length if briefing.action_needed else 0 }}</h2>
+                            </div>
+                            <div class="text-info" style="font-size: 2.5rem;">
+                                <i class="bi bi-lightning-charge"></i>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            Action items available
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Bookings -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-list-ul"></i> Recent Bookings</h5>
+                    <a href="/vendor/bookings" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if bookings %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Event</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Price</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for booking in bookings[:5] %}
+                                <tr>
+                                    <td><span class="badge bg-secondary">#{{ booking.id }}</span></td>
+                                    <td>
+                                        <strong>{{ booking.event_name }}</strong>
+                                        {% if booking.client_name %}
+                                        <br><small class="text-muted">{{ booking.client_name }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ booking.event_date or 'TBD' }}</td>
+                                    <td>
+                                        {% if booking.booking_status == 'confirmed' %}
+                                            <span class="badge bg-success">✓ Confirmed</span>
+                                        {% elif booking.booking_status == 'pending' %}
+                                            <span class="badge bg-warning">⏳ Pending</span>
+                                        {% elif booking.booking_status == 'completed' %}
+                                            <span class="badge bg-info">🎉 Completed</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ booking.booking_status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>€{{ "%.2f"|format(booking.quoted_price / 100) }}</strong></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+                        <p class="text-muted mt-3">No bookings yet</p>
+                        <a href="/vendor/opportunities" class="btn btn-primary">Find Opportunities</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Analytics & Insights -->
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart-fill"></i> Analytics & Insights</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <!-- Bookings Trend -->
+                        <div class="col-md-6">
+                            <div class="chart-container" style="position: relative; height:200px">
+                                <canvas id="bookingsChart"></canvas>
+                            </div>
+                            <p class="text-center text-muted small mt-2 mb-0">Bookings Trend</p>
+                        </div>
+
+                        <!-- Status Distribution -->
+                        <div class="col-md-6">
+                            <div class="chart-container" style="position: relative; height:200px">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                            <p class="text-center text-muted small mt-2 mb-0">Status Distribution</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Alerts -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header {% if stats.pending > 0 %}bg-warning{% else %}bg-success{% endif %} text-white">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Action Needed</h5>
+                </div>
+                <div class="card-body p-2">
+                    {% if stats.pending > 0 %}
+                    <div class="alert alert-warning mb-2 py-2 px-2" style="font-size: 0.85rem;">
+                        <i class="bi bi-clock-history"></i> <strong>{{ stats.pending }}</strong> pending request{{ 's' if stats.pending != 1 }}
+                    </div>
+
+                    {% for booking in bookings %}
+                        {% if booking.booking_status == 'pending' %}
+                        <div class="border-start border-warning border-3 ps-2 mb-2 pb-2" style="border-left-width: 3px !important;">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <small class="fw-bold d-block mb-1">{{ booking.event_name }}</small>
+                                    <small class="text-muted d-block" style="font-size: 0.75rem;">
+                                        <i class="bi bi-calendar"></i> {{ booking.event_date or 'TBD' }}
+                                    </small>
+                                    <small class="text-muted" style="font-size: 0.75rem;">
+                                        <i class="bi bi-cash"></i> €{{ "%.2f"|format(booking.quoted_price / 100) }}
+                                    </small>
+                                </div>
+                                <a href="/vendor/bookings" class="btn btn-sm btn-link text-warning p-0 ms-2" title="View bookings">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% else %}
+                    <div class="text-center py-3">
+                        <i class="bi bi-check-circle text-success" style="font-size: 2rem;"></i>
+                        <p class="text-muted mt-2 mb-0">All caught up!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card mt-3">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Quick Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-muted">This Month</span>
+                            <strong>€{{ "%.0f"|format(briefing.month_revenue) }}</strong>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: {{ briefing.revenue_growth }}%"></div>
+                        </div>
+                        <small class="text-muted">{{ briefing.month_bookings }} bookings</small>
+                    </div>
+
+                    {% if briefing.next_payment_date %}
+                    <div class="alert alert-info py-2 px-2 mb-0" style="font-size: 0.85rem;">
+                        <i class="bi bi-calendar-event"></i> <strong>Next payout:</strong><br>
+                        {{ briefing.next_payment_date }} - €{{ "%.0f"|format(briefing.next_payment_amount) }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Hover effect for clickable stat cards */
+.hover-lift {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    cursor: pointer;
+}
+
+.hover-lift:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+
+/* Ensure text stays dark on hover */
+a.text-decoration-none:hover .text-dark {
+    color: #212529 !important;
+}
+
+.stat-card {
+    cursor: pointer;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Bookings Chart (Line)
+    const bookingsCtx = document.getElementById('bookingsChart').getContext('2d');
+    new Chart(bookingsCtx, {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels | tojson }},
+            datasets: [{
+                label: 'Bookings',
+                data: {{ chart_data | tojson }},
+                borderColor: '#8b5cf6',
+                backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                tension: 0.4,
+                fill: true,
+                borderWidth: 3,
+                pointBackgroundColor: '#ec4899',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+
+    // Status Chart (Doughnut)
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Pending', 'Confirmed', 'Completed', 'Cancelled'],
+            datasets: [{
+                data: [
+                    {{ stats.pending }},
+                    {{ stats.confirmed }},
+                    {{ stats.completed }},
+                    {{ stats.cancelled }}
+                ],
+                backgroundColor: [
+                    '#fbbf24',
+                    '#8b5cf6',
+                    '#ec4899',
+                    '#ef4444'
+                ],
+                borderWidth: 3,
+                borderColor: '#fff',
+                hoverBorderWidth: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 10,
+                        font: { size: 11 }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,358 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Lead: {{ lead.client_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header with Actions -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/planner/dashboard">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="/planner/leads">Leads</a></li>
+                    <li class="breadcrumb-item active">{{ lead.client_name }}</li>
+                </ol>
+            </nav>
+            <h2><i class="bi bi-person-circle"></i> {{ lead.client_name }}</h2>
+            <p class="text-muted">Lead criado em {{ lead.created_at.strftime('%Y-%m-%d') if lead.created_at else 'N/A' }}</p>
+        </div>
+        <div class="col-auto">
+            {% if lead.status != 'converted' %}
+            <button type="button" class="btn btn-success btn-lg" onclick="convertToProject()">
+                <i class="bi bi-arrow-right-circle"></i> Converter em Projeto
+            </button>
+            {% else %}
+            <a href="/planner/events/{{ lead.converted_to_project_id }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-box-arrow-up-right"></i> Ver Projeto
+            </a>
+            {% endif %}
+            <a href="/planner/leads" class="btn btn-outline-secondary btn-lg">
+                <i class="bi bi-arrow-left"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column: Lead Info -->
+        <div class="col-md-8">
+            <!-- Client Information -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-person-fill"></i> Informações do Cliente</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small">Nome</label>
+                            <p class="mb-0"><strong>{{ lead.client_name }}</strong></p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Email</label>
+                            <p class="mb-0">
+                                <a href="mailto:{{ lead.client_email }}">{{ lead.client_email }}</a>
+                            </p>
+                        </div>
+                        {% if lead.client_phone %}
+                        <div class="col-md-6">
+                            <label class="text-muted small">Telefone</label>
+                            <p class="mb-0">
+                                <a href="tel:{{ lead.client_phone }}">{{ lead.client_phone }}</a>
+                            </p>
+                        </div>
+                        {% endif %}
+                        <div class="col-md-6">
+                            <label class="text-muted small">Fonte</label>
+                            <p class="mb-0">
+                                {% if lead.source == 'marketplace' %}
+                                <span class="badge bg-primary">Marketplace</span>
+                                {% elif lead.source == 'referral' %}
+                                <span class="badge bg-success">Referência</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Manual</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Event Information -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar-event"></i> Informações do Evento</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small">Tipo de Evento</label>
+                            <p class="mb-0">
+                                {% if lead.event_type == 'wedding' %}
+                                <span class="badge bg-danger">💍 Casamento</span>
+                                {% elif lead.event_type == 'birthday' %}
+                                <span class="badge bg-warning">🎂 Aniversário</span>
+                                {% elif lead.event_type == 'corporate' %}
+                                <span class="badge bg-primary">💼 Corporativo</span>
+                                {% elif lead.event_type == 'party' %}
+                                <span class="badge bg-success">🎉 Festa</span>
+                                {% elif lead.event_type == 'meeting' %}
+                                <span class="badge bg-info">👥 Reunião</span>
+                                {% else %}
+                                <span class="badge bg-secondary">📌 Outro</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Data Aproximada</label>
+                            <p class="mb-0">{{ lead.event_date_approx or 'Não especificada' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Nº Convidados (aprox.)</label>
+                            <p class="mb-0">{{ lead.guest_count_approx or 'Não especificado' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Orçamento</label>
+                            <p class="mb-0">{{ lead.budget_range or 'Não especificado' }}</p>
+                        </div>
+                        {% if lead.location %}
+                        <div class="col-md-12">
+                            <label class="text-muted small">Localização</label>
+                            <p class="mb-0"><i class="bi bi-geo-alt"></i> {{ lead.location }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            {% if lead.message or lead.caroline_notes %}
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-journal-text"></i> Notas</h5>
+                </div>
+                <div class="card-body">
+                    {% if lead.message %}
+                    <div class="mb-3">
+                        <label class="text-muted small">Mensagem do Cliente</label>
+                        <p class="mb-0" style="white-space: pre-wrap;">{{ lead.message }}</p>
+                    </div>
+                    {% endif %}
+                    {% if lead.caroline_notes %}
+                    <div class="alert alert-info">
+                        <strong><i class="bi bi-robot"></i> Insights da Caroline AI:</strong>
+                        <p class="mb-0 mt-2">{{ lead.caroline_notes }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Meetings -->
+            {% if meetings %}
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar-check"></i> Reuniões ({{ meetings|length }})</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for meeting in meetings %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ meeting.title }}</h6>
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar"></i> {{ meeting.meeting_date }}
+                                        {% if meeting.meeting_time %}às {{ meeting.meeting_time }}{% endif %}
+                                    </small>
+                                    <br>
+                                    <small class="text-muted">
+                                        <i class="bi bi-geo-alt"></i> {{ meeting.meeting_type or 'Presencial' }}
+                                    </small>
+                                </div>
+                                <span class="badge bg-{{ 'success' if meeting.status == 'completed' else 'warning' }}">
+                                    {{ meeting.status or 'scheduled' }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Column: Status & Actions -->
+        <div class="col-md-4">
+            <!-- Status Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-flag"></i> Status do Lead</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        {% if lead.status == 'new' %}
+                        <div class="display-1 text-warning">⭐</div>
+                        <h5 class="mt-2">Novo</h5>
+                        {% elif lead.status == 'contacted' %}
+                        <div class="display-1 text-info">📞</div>
+                        <h5 class="mt-2">Contactado</h5>
+                        {% elif lead.status == 'qualified' %}
+                        <div class="display-1 text-primary">✅</div>
+                        <h5 class="mt-2">Qualificado</h5>
+                        {% elif lead.status == 'converted' %}
+                        <div class="display-1 text-success">🎉</div>
+                        <h5 class="mt-2">Convertido!</h5>
+                        {% elif lead.status == 'lost' %}
+                        <div class="display-1 text-secondary">❌</div>
+                        <h5 class="mt-2">Perdido</h5>
+                        {% endif %}
+                    </div>
+
+                    {% if lead.status != 'converted' %}
+                    <hr>
+                    <label class="form-label">Atualizar Status</label>
+                    <select class="form-select mb-3" id="statusSelect" onchange="updateStatus()">
+                        <option value="new" {% if lead.status == 'new' %}selected{% endif %}>⭐ Novo</option>
+                        <option value="contacted" {% if lead.status == 'contacted' %}selected{% endif %}>📞 Contactado</option>
+                        <option value="qualified" {% if lead.status == 'qualified' %}selected{% endif %}>✅ Qualificado</option>
+                        <option value="converted" {% if lead.status == 'converted' %}selected{% endif %}>🎉 Convertido</option>
+                        <option value="lost" {% if lead.status == 'lost' %}selected{% endif %}>❌ Perdido</option>
+                    </select>
+
+                    <div id="statusAlert" class="alert d-none"></div>
+                    {% endif %}
+
+                    {% if lead.fit_score %}
+                    <hr>
+                    <label class="text-muted small">Score de Fit (Caroline AI)</label>
+                    <div class="progress mt-2" style="height: 25px;">
+                        <div class="progress-bar {% if lead.fit_score >= 80 %}bg-success{% elif lead.fit_score >= 60 %}bg-info{% elif lead.fit_score >= 40 %}bg-warning{% else %}bg-danger{% endif %}"
+                             role="progressbar" style="width: {{ lead.fit_score }}%">
+                            {{ lead.fit_score }}/100
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-lightning"></i> Ações Rápidas</h5>
+                </div>
+                <div class="card-body d-grid gap-2">
+                    <a href="mailto:{{ lead.client_email }}" class="btn btn-outline-primary">
+                        <i class="bi bi-envelope"></i> Enviar Email
+                    </a>
+                    {% if lead.client_phone %}
+                    <a href="tel:{{ lead.client_phone }}" class="btn btn-outline-success">
+                        <i class="bi bi-telephone"></i> Ligar
+                    </a>
+                    {% endif %}
+                    <a href="/planner/meetings/create?lead_id={{ lead.id }}" class="btn btn-outline-info">
+                        <i class="bi bi-calendar-plus"></i> Marcar Reunião
+                    </a>
+                    {% if lead.status != 'converted' %}
+                    <button type="button" class="btn btn-success" onclick="convertToProject()">
+                        <i class="bi bi-arrow-right-circle"></i> Converter em Projeto
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const leadId = {{ lead.id }};
+
+function updateStatus() {
+    const newStatus = document.getElementById('statusSelect').value;
+    const alertDiv = document.getElementById('statusAlert');
+
+    fetch(`/planner/api/leads/${leadId}/status`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            status: newStatus,
+            notes: `Status atualizado via interface em ${new Date().toLocaleString()}`
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alertDiv.className = 'alert alert-success';
+            alertDiv.innerHTML = `<i class="bi bi-check-circle"></i> ${data.message}`;
+            alertDiv.classList.remove('d-none');
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
+        } else {
+            alertDiv.className = 'alert alert-danger';
+            alertDiv.innerHTML = `<i class="bi bi-x-circle"></i> Erro: ${data.error}`;
+            alertDiv.classList.remove('d-none');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alertDiv.className = 'alert alert-danger';
+        alertDiv.innerHTML = `<i class="bi bi-x-circle"></i> Erro ao atualizar status.`;
+        alertDiv.classList.remove('d-none');
+    });
+}
+
+function convertToProject() {
+    // Show loading overlay immediately (no confirmation)
+    const loadingOverlay = document.createElement('div');
+    loadingOverlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999';
+    loadingOverlay.innerHTML = `
+        <div class="card text-center p-4">
+            <div class="spinner-border text-success mb-3" style="width:3rem;height:3rem"></div>
+            <h5>A converter lead em projeto...</h5>
+        </div>
+    `;
+    document.body.appendChild(loadingOverlay);
+
+    fetch(`/planner/api/leads/${leadId}/convert`, {
+        method: 'POST',
+        credentials: 'same-origin'
+    })
+    .then(async response => {
+        // Try to parse JSON even if status is not 200
+        let data;
+        try {
+            data = await response.json();
+        } catch (e) {
+            throw new Error('Erro ao processar resposta do servidor');
+        }
+
+        if (data.success) {
+            // Show success message
+            loadingOverlay.innerHTML = `
+                <div class="card text-center p-4">
+                    <div class="display-1 text-success">🎉</div>
+                    <h4 class="mt-3">Projeto Criado!</h4>
+                    <p class="text-muted">${data.project_name}</p>
+                    <p class="text-muted">A redirecionar...</p>
+                </div>
+            `;
+            // Redirect to project
+            setTimeout(() => {
+                window.location.href = `/planner/events/${data.project_id}`;
+            }, 2000);
+        } else {
+            document.body.removeChild(loadingOverlay);
+            alert(`Erro: ${data.error || 'Erro desconhecido'}`);
+        }
+    })
+    .catch(error => {
+        document.body.removeChild(loadingOverlay);
+        console.error('Error:', error);
+        alert(`Erro ao converter: ${error.message}`);
+    });
+}
+</script>
+{% endblock %}

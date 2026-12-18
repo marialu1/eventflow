@@ -1,0 +1,360 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Leads{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-lightning-fill text-success"></i> Leads</h2>
+            <p class="text-muted">Gerir potenciais clientes</p>
+        </div>
+        <div class="col-auto">
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#quickLeadModal">
+                <i class="bi bi-plus-circle"></i> Novo Lead
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Total Leads</h6>
+                            <h2 class="mb-0">{{ stats.total }}</h2>
+                        </div>
+                        <div class="text-info" style="font-size: 2rem;">
+                            <i class="bi bi-person-lines-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Novos</h6>
+                            <h2 class="mb-0">{{ stats.new }}</h2>
+                        </div>
+                        <div class="text-warning" style="font-size: 2rem;">
+                            <i class="bi bi-star-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Convertidos</h6>
+                            <h2 class="mb-0">{{ stats.converted }}</h2>
+                        </div>
+                        <div class="text-success" style="font-size: 2rem;">
+                            <i class="bi bi-check-circle-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Taxa de Conversão</h6>
+                            <h2 class="mb-0">{{ stats.conversion_rate }}%</h2>
+                        </div>
+                        <div class="text-primary" style="font-size: 2rem;">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form id="filterForm" class="row g-3">
+                <div class="col-md-4">
+                    <label for="filterStatus" class="form-label">Status</label>
+                    <select class="form-select" id="filterStatus" name="status" onchange="applyFilters()">
+                        <option value="">Todos</option>
+                        <option value="new">Novos</option>
+                        <option value="contacted">Contactados</option>
+                        <option value="qualified">Qualificados</option>
+                        <option value="converted">Convertidos</option>
+                        <option value="lost">Perdidos</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="filterEventType" class="form-label">Tipo de Evento</label>
+                    <select class="form-select" id="filterEventType" name="event_type" onchange="applyFilters()">
+                        <option value="">Todos</option>
+                        <option value="wedding">💍 Casamento</option>
+                        <option value="birthday">🎂 Aniversário</option>
+                        <option value="corporate">💼 Corporativo</option>
+                        <option value="party">🎉 Festa</option>
+                        <option value="meeting">👥 Reunião</option>
+                        <option value="other">📌 Outro</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">&nbsp;</label>
+                    <button type="button" class="btn btn-outline-secondary w-100" onclick="clearFilters()">
+                        <i class="bi bi-x-circle"></i> Limpar Filtros
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Leads Table -->
+    <div class="card">
+        <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="bi bi-list-ul"></i> Lista de Leads ({{ leads|length }})</h5>
+        </div>
+        <div class="card-body">
+            {% if leads %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Evento</th>
+                            <th>Data Aprox.</th>
+                            <th>Convidados</th>
+                            <th>Orçamento</th>
+                            <th>Status</th>
+                            <th>Criado</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lead in leads %}
+                        <tr onclick="window.location.href='/planner/leads/{{ lead.id }}'" style="cursor: pointer;">
+                            <td>
+                                <strong>{{ lead.client_name }}</strong>
+                                <br><small class="text-muted">{{ lead.client_email }}</small>
+                                {% if lead.client_phone %}
+                                <br><small class="text-muted"><i class="bi bi-telephone"></i> {{ lead.client_phone }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if lead.event_type == 'wedding' %}
+                                <span class="badge bg-danger">💍 Casamento</span>
+                                {% elif lead.event_type == 'birthday' %}
+                                <span class="badge bg-warning">🎂 Aniversário</span>
+                                {% elif lead.event_type == 'corporate' %}
+                                <span class="badge bg-primary">💼 Corporativo</span>
+                                {% elif lead.event_type == 'party' %}
+                                <span class="badge bg-success">🎉 Festa</span>
+                                {% elif lead.event_type == 'meeting' %}
+                                <span class="badge bg-info">👥 Reunião</span>
+                                {% else %}
+                                <span class="badge bg-secondary">📌 Outro</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ lead.event_date_approx or '-' }}</td>
+                            <td>{{ lead.guest_count_approx or '-' }}</td>
+                            <td>{{ lead.budget_range or '-' }}</td>
+                            <td>
+                                {% if lead.status == 'new' %}
+                                <span class="badge bg-warning">⭐ Novo</span>
+                                {% elif lead.status == 'contacted' %}
+                                <span class="badge bg-info">📞 Contactado</span>
+                                {% elif lead.status == 'qualified' %}
+                                <span class="badge bg-primary">✅ Qualificado</span>
+                                {% elif lead.status == 'converted' %}
+                                <span class="badge bg-success">🎉 Convertido</span>
+                                {% elif lead.status == 'lost' %}
+                                <span class="badge bg-secondary">❌ Perdido</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ lead.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if lead.created_at %}
+                                <small>{{ lead.created_at.strftime('%Y-%m-%d') }}</small>
+                                {% endif %}
+                            </td>
+                            <td onclick="event.stopPropagation();">
+                                <a href="/planner/leads/{{ lead.id }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox" style="font-size: 4rem; color: #ccc;"></i>
+                <h4 class="mt-3 text-muted">Nenhum lead encontrado</h4>
+                <p class="text-muted">Cria o teu primeiro lead em 5 segundos!</p>
+                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#quickLeadModal">
+                    <i class="bi bi-lightning-fill"></i> Criar Primeiro Lead
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Quick Lead Modal (same as dashboard) -->
+<div class="modal fade" id="quickLeadModal" tabindex="-1" aria-labelledby="quickLeadModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                <h5 class="modal-title text-white" id="quickLeadModalLabel">
+                    <i class="bi bi-lightning-fill"></i> Novo Lead Rápido (5 segundos!)
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="quickLeadForm">
+                    <div class="mb-3">
+                        <label for="clientName" class="form-label">Nome do Cliente <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="clientName" name="client_name" required placeholder="Ex: Maria Silva">
+                    </div>
+                    <div class="mb-3">
+                        <label for="clientEmail" class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="clientEmail" name="client_email" required placeholder="maria@example.com">
+                    </div>
+                    <div class="mb-3">
+                        <label for="eventType" class="form-label">Tipo de Evento <span class="text-danger">*</span></label>
+                        <select class="form-select" id="eventType" name="event_type" required>
+                            <option value="">Selecionar...</option>
+                            <option value="wedding">💍 Casamento</option>
+                            <option value="birthday">🎂 Aniversário</option>
+                            <option value="corporate">💼 Corporativo</option>
+                            <option value="party">🎉 Festa</option>
+                            <option value="meeting">👥 Reunião</option>
+                            <option value="other">📌 Outro</option>
+                        </select>
+                    </div>
+                    <hr>
+                    <div class="mb-2">
+                        <button class="btn btn-sm btn-outline-secondary w-100" type="button" data-bs-toggle="collapse" data-bs-target="#optionalFields">
+                            <i class="bi bi-plus-circle"></i> Adicionar mais detalhes (opcional)
+                        </button>
+                    </div>
+                    <div class="collapse" id="optionalFields">
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">Telefone</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" placeholder="+351 912 345 678">
+                        </div>
+                        <div class="mb-3">
+                            <label for="eventDateApprox" class="form-label">Data Aproximada</label>
+                            <input type="text" class="form-control" id="eventDateApprox" name="event_date_approx" placeholder="Ex: Verão 2026">
+                        </div>
+                        <div class="mb-3">
+                            <label for="guestCount" class="form-label">Nº Convidados (aprox.)</label>
+                            <input type="number" class="form-control" id="guestCount" name="guest_count_approx" placeholder="Ex: 150">
+                        </div>
+                        <div class="mb-3">
+                            <label for="budgetRange" class="form-label">Orçamento</label>
+                            <input type="text" class="form-control" id="budgetRange" name="budget_range" placeholder="Ex: €15.000 - €20.000">
+                        </div>
+                        <div class="mb-3">
+                            <label for="locationCity" class="form-label">Localização</label>
+                            <input type="text" class="form-control" id="locationCity" name="location_city" placeholder="Ex: Lisboa">
+                        </div>
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notas</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="Informações adicionais..."></textarea>
+                        </div>
+                    </div>
+                </form>
+                <div id="leadAlert" class="alert d-none mt-3" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" onclick="submitQuickLead()">
+                    <i class="bi bi-lightning-fill"></i> Criar Lead
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function submitQuickLead() {
+    const form = document.getElementById('quickLeadForm');
+    const alertDiv = document.getElementById('leadAlert');
+
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+
+    const formData = new FormData(form);
+    formData.append('source', 'leads_page');
+
+    const submitBtn = event.target;
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>A criar...';
+
+    fetch('/planner/api/leads/create', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alertDiv.className = 'alert alert-success mt-3';
+            alertDiv.innerHTML = `<i class="bi bi-check-circle"></i> ${data.message}`;
+            alertDiv.classList.remove('d-none');
+            form.reset();
+            setTimeout(() => {
+                location.reload(); // Refresh to show new lead
+            }, 1000);
+        } else {
+            alertDiv.className = 'alert alert-danger mt-3';
+            alertDiv.innerHTML = `<i class="bi bi-x-circle"></i> Erro: ${data.error}`;
+            alertDiv.classList.remove('d-none');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alertDiv.className = 'alert alert-danger mt-3';
+        alertDiv.innerHTML = `<i class="bi bi-x-circle"></i> Erro ao criar lead.`;
+        alertDiv.classList.remove('d-none');
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    });
+}
+
+function applyFilters() {
+    const status = document.getElementById('filterStatus').value;
+    const eventType = document.getElementById('filterEventType').value;
+
+    let url = '/planner/leads?';
+    if (status) url += `status=${status}&`;
+    if (eventType) url += `event_type=${eventType}&`;
+
+    window.location.href = url;
+}
+
+function clearFilters() {
+    window.location.href = '/planner/leads';
+}
+</script>
+{% endblock %}

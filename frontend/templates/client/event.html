@@ -1,0 +1,321 @@
+{% extends "client/base.html" %}
+
+{% block title %}{{ event.name }} - Event Details{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/client/dashboard">Dashboard</a></li>
+                <li class="breadcrumb-item active">Event Details</li>
+            </ol>
+        </nav>
+
+        <h1 class="page-title">
+            <i class="bi bi-calendar-event"></i> {{ event.name }}
+        </h1>
+        <p class="text-muted">
+            <i class="bi bi-geo-alt"></i> {{ event.venue_name or 'Venue TBD' }} |
+            <i class="bi bi-calendar3"></i> {{ event.event_date }} |
+            <i class="bi bi-tag"></i> {{ event.event_type or 'Event' }}
+        </p>
+    </div>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs nav-fill mb-4" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#overview" type="button">
+            <i class="bi bi-house"></i> Overview
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tasks" type="button">
+            <i class="bi bi-list-check"></i> Planning Progress
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#vendors" type="button">
+            <i class="bi bi-briefcase"></i> Vendors
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#guests" type="button">
+            <i class="bi bi-people"></i> Guests
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <!-- Overview Tab -->
+    <div class="tab-pane fade show active" id="overview" role="tabpanel">
+        <div class="row g-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="bi bi-info-circle"></i> Event Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th width="30%">Event Name:</th>
+                                <td>{{ event.name }}</td>
+                            </tr>
+                            <tr>
+                                <th>Date:</th>
+                                <td>{{ event.event_date }}</td>
+                            </tr>
+                            <tr>
+                                <th>Venue:</th>
+                                <td>{{ event.venue_name or 'To be confirmed' }}</td>
+                            </tr>
+                            <tr>
+                                <th>Event Type:</th>
+                                <td>{{ event.event_type or 'Not specified' }}</td>
+                            </tr>
+                            <tr>
+                                <th>Status:</th>
+                                <td>
+                                    <span class="badge
+                                        {% if event.status == 'ready' %}bg-success
+                                        {% elif event.status == 'planning' %}bg-info
+                                        {% elif event.status == 'in_progress' %}bg-warning
+                                        {% elif event.status == 'completed' %}bg-dark
+                                        {% else %}bg-secondary
+                                        {% endif %}">
+                                        {{ event.status|title }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="bi bi-check-circle"></i> Progress</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Tasks</small>
+                            <div class="progress mt-1" style="height: 10px;">
+                                {% set task_lists = tasks_by_category.values()|list %}
+                                {% set task_total = task_lists|map('length')|sum if task_lists else 0 %}
+                                {% set all_tasks = task_lists|sum(start=[]) if task_lists else [] %}
+                                {% set task_completed = all_tasks|selectattr('status', 'equalto', 'completed')|list|length %}
+                                {% set task_pct = (task_completed / task_total * 100)|int if task_total > 0 else 0 %}
+                                <div class="progress-bar progress-bar-client" style="width: {{ task_pct }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Vendors</small>
+                            <div class="progress mt-1" style="height: 10px;">
+                                {% set vendor_confirmed = vendors|selectattr('0.status', 'in', ['confirmed', 'booked'])|list|length %}
+                                {% set vendor_pct = (vendor_confirmed / vendors|length * 100)|int if vendors|length > 0 else 0 %}
+                                <div class="progress-bar progress-bar-client" style="width: {{ vendor_pct }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-0">
+                            <small class="text-muted">Guest RSVPs</small>
+                            <div class="progress mt-1" style="height: 10px;">
+                                {% set rsvp_pct = (confirmed_count / guests|length * 100)|int if guests|length > 0 else 0 %}
+                                <div class="progress-bar progress-bar-client" style="width: {{ rsvp_pct }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tasks Tab -->
+    <div class="tab-pane fade" id="tasks" role="tabpanel">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-list-check"></i> Planning Tasks</h5>
+            </div>
+            <div class="card-body">
+                {% if tasks_by_category %}
+                <div class="accordion" id="tasksAccordion">
+                    {% for category, task_list in tasks_by_category.items() %}
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button {% if not loop.first %}collapsed{% endif %}"
+                                    type="button" data-bs-toggle="collapse"
+                                    data-bs-target="#collapse{{ loop.index }}">
+                                {{ category }}
+                                <span class="badge badge-client ms-2">
+                                    {{ task_list|selectattr('status', 'equalto', 'completed')|list|length }}/{{ task_list|length }}
+                                </span>
+                            </button>
+                        </h2>
+                        <div id="collapse{{ loop.index }}"
+                             class="accordion-collapse collapse {% if loop.first %}show{% endif %}"
+                             data-bs-parent="#tasksAccordion">
+                            <div class="accordion-body">
+                                <ul class="list-group list-group-flush">
+                                    {% for task in task_list %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span>
+                                            {% if task.status == 'completed' %}
+                                            <i class="bi bi-check-circle-fill text-success"></i>
+                                            {% else %}
+                                            <i class="bi bi-circle text-muted"></i>
+                                            {% endif %}
+                                            {{ task.title }}
+                                        </span>
+                                        <span class="badge
+                                            {% if task.status == 'completed' %}bg-success
+                                            {% elif task.status == 'in_progress' %}bg-warning
+                                            {% else %}bg-secondary
+                                            {% endif %}">
+                                            {{ task.status }}
+                                        </span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">
+                    <i class="bi bi-hourglass-split"></i> No tasks yet. Your planner will add them soon!
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Vendors Tab -->
+    <div class="tab-pane fade" id="vendors" role="tabpanel">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-briefcase"></i> Vendor Bookings</h5>
+            </div>
+            <div class="card-body">
+                {% if vendors %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Vendor</th>
+                                <th>Service</th>
+                                <th>Status</th>
+                                <th class="text-end">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking, vendor in vendors %}
+                            <tr>
+                                <td><strong>{{ vendor.business_name }}</strong></td>
+                                <td><span class="badge bg-secondary">{{ booking.service_type }}</span></td>
+                                <td>
+                                    <span class="badge
+                                        {% if booking.status == 'confirmed' or booking.status == 'booked' %}bg-success
+                                        {% elif booking.status == 'quoted' %}bg-warning
+                                        {% else %}bg-info
+                                        {% endif %}">
+                                        {{ booking.status }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    {% if booking.quoted_price %}
+                                    €{{ "%.2f"|format(booking.quoted_price / 100) }}
+                                    {% else %}
+                                    <span class="text-muted">TBD</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">
+                    <i class="bi bi-hourglass-split"></i> No vendors booked yet.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Guests Tab -->
+    <div class="tab-pane fade" id="guests" role="tabpanel">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Confirmed</h6>
+                        <h2 class="text-success mb-0">{{ confirmed_count }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Pending</h6>
+                        <h2 class="text-warning mb-0">{{ pending_count }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Declined</h6>
+                        <h2 class="text-danger mb-0">{{ declined_count }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-people"></i> Guest List</h5>
+            </div>
+            <div class="card-body">
+                {% if guests %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>RSVP Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for guest in guests %}
+                            <tr>
+                                <td>{{ guest.first_name }} {{ guest.last_name or '' }}</td>
+                                <td>{{ guest.email or '-' }}</td>
+                                <td>
+                                    <span class="badge
+                                        {% if guest.rsvp_status == 'confirmed' %}bg-success
+                                        {% elif guest.rsvp_status == 'declined' %}bg-danger
+                                        {% else %}bg-warning
+                                        {% endif %}">
+                                        {{ guest.rsvp_status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">
+                    <i class="bi bi-hourglass-split"></i> No guests added yet.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

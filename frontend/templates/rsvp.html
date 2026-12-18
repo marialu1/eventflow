@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSVP - {{ event.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        .rsvp-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 40px;
+        }
+        .event-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 36px;
+            color: white;
+        }
+        .btn-confirm {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        .btn-confirm:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+        .btn-decline {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        .btn-decline:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+        }
+        .success-message {
+            background: #d1fae5;
+            border-left: 4px solid #10b981;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+                align-items: flex-start;
+                padding-top: 20px;
+            }
+
+            .rsvp-card {
+                padding: 25px;
+                max-width: 100%;
+            }
+
+            .event-icon {
+                width: 60px;
+                height: 60px;
+                font-size: 28px;
+            }
+
+            h2 {
+                font-size: 1.5rem;
+            }
+
+            h5 {
+                font-size: 1.1rem;
+            }
+
+            .btn-confirm, .btn-decline {
+                padding: 10px 20px;
+                font-size: 0.95rem;
+            }
+
+            textarea {
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .rsvp-card {
+                padding: 20px;
+                border-radius: 15px;
+            }
+
+            h2 {
+                font-size: 1.25rem;
+            }
+
+            h5 {
+                font-size: 1rem;
+            }
+
+            p {
+                font-size: 0.9rem;
+            }
+
+            .btn-confirm, .btn-decline {
+                padding: 8px 16px;
+                font-size: 0.875rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="rsvp-card">
+        <div class="event-icon">
+            <i class="bi bi-calendar-event"></i>
+        </div>
+
+        <h2 class="text-center mb-2">{{ event.name }}</h2>
+        <p class="text-center text-muted mb-4">
+            <i class="bi bi-calendar"></i> {{ event.event_date|format_date('%d %B %Y') }}<br>
+            {% if event.venue_name %}
+            <i class="bi bi-geo-alt"></i> {{ event.venue_name }}
+            {% endif %}
+        </p>
+
+        <hr>
+
+        <h5 class="mb-3">Olá {{ guest.first_name }}{% if guest.last_name %} {{ guest.last_name }}{% endif %}!</h5>
+        <p class="text-muted mb-4">Por favor confirma a tua presença:</p>
+
+        {% if not submitted %}
+        <form method="POST" action="/rsvp/{{ rsvp_token }}">
+            <div class="d-grid gap-3">
+                <button type="submit" name="status" value="confirmed" class="btn btn-confirm">
+                    <i class="bi bi-check-circle"></i> Vou estar presente
+                </button>
+                <button type="submit" name="status" value="declined" class="btn btn-decline">
+                    <i class="bi bi-x-circle"></i> Não posso ir
+                </button>
+            </div>
+
+            <div class="mt-4">
+                <label class="form-label">Mensagem (opcional):</label>
+                <textarea class="form-control" name="message" rows="3" placeholder="Deixa uma mensagem..."></textarea>
+            </div>
+        </form>
+        {% else %}
+        <div class="success-message">
+            <p class="mb-0">
+                <strong><i class="bi bi-check-circle"></i> Resposta registada!</strong><br>
+                {% if guest.rsvp_status == 'confirmed' %}
+                Vamos ter contigo no evento! 🎉
+                {% else %}
+                Que pena que não possas vir. 😔
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+
+        <div class="text-center mt-4">
+            <small class="text-muted">
+                <i class="bi bi-shield-check"></i> Powered by EventFlow
+            </small>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+    // Add loading state to RSVP buttons
+    document.querySelectorAll('form button[type="submit"]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Disable both buttons
+            document.querySelectorAll('form button[type="submit"]').forEach(b => {
+                b.disabled = true;
+                b.style.opacity = '0.6';
+            });
+
+            // Add loading spinner to clicked button
+            const icon = this.querySelector('i');
+            icon.className = 'bi bi-hourglass-split';
+            icon.style.animation = 'spin 1s linear infinite';
+        });
+    });
+
+    // Add spinning animation
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    `;
+    document.head.appendChild(style);
+    </script>
+</body>
+</html>

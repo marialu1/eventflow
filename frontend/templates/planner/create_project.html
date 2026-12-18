@@ -1,0 +1,554 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Criar Novo Projeto{% endblock %}
+
+{% block extra_css %}
+<style>
+.section-header {
+    background: linear-gradient(135deg, #6f42c1 0%, #5a32a3 100%);
+    color: white;
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin-top: 30px;
+    margin-bottom: 20px;
+}
+
+.section-header h4 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.form-section {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.subsection-title {
+    font-weight: 600;
+    color: #6f42c1;
+    margin-top: 20px;
+    margin-bottom: 15px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.helper-text {
+    font-size: 0.85rem;
+    color: #6c757d;
+    font-style: italic;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-plus-circle"></i> Criar Novo Projeto - Formulário Completo</h2>
+            <p class="text-muted">Preenche todos os campos. Se não souberes algo, escreve "não sei" ou "a definir"</p>
+        </div>
+    </div>
+
+    <form id="createProjectForm">
+        <!-- 0. INFORMAÇÕES BÁSICAS -->
+        <div class="section-header">
+            <h4><i class="bi bi-info-circle"></i> Informações Básicas do Projeto</h4>
+        </div>
+        <div class="form-section">
+            <div class="mb-3">
+                <label class="form-label">Nome do Projeto <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="project_name" required
+                       placeholder="ex: Casamento Alex & Sam - Junho 2026">
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Data da Reunião</label>
+                    <input type="date" class="form-control" name="meeting_date">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Participantes</label>
+                    <input type="text" class="form-control" name="participants"
+                           placeholder="ex: Maria Silva, João Santos">
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. INFORMAÇÕES DO CLIENTE -->
+        <div class="section-header">
+            <h4><i class="bi bi-person"></i> 1. Informações do Cliente</h4>
+        </div>
+        <div class="form-section">
+            <div class="subsection-title">Cliente 1 (Principal)</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Nome Completo <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="client1_name" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" name="client1_email">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Telefone/WhatsApp</label>
+                    <input type="tel" class="form-control" name="client1_phone"
+                           placeholder="+351 912 345 678">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">NIF</label>
+                    <input type="text" class="form-control" name="client1_nif">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Morada Completa</label>
+                    <input type="text" class="form-control" name="client1_address">
+                </div>
+            </div>
+
+            <div class="subsection-title">Cliente 2 (Opcional)</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Nome Completo</label>
+                    <input type="text" class="form-control" name="client2_name">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" name="client2_email">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Telefone/WhatsApp</label>
+                    <input type="tel" class="form-control" name="client2_phone">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">NIF</label>
+                    <input type="text" class="form-control" name="client2_nif">
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. INFORMAÇÕES DO EVENTO -->
+        <div class="section-header">
+            <h4><i class="bi bi-calendar-event"></i> 2. Informações do Evento</h4>
+        </div>
+        <div class="form-section">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tipo de Evento <span class="text-danger">*</span></label>
+                    <select class="form-select" name="event_type" required>
+                        <option value="">Seleciona...</option>
+                        <option value="wedding">Casamento</option>
+                        <option value="birthday">Aniversário</option>
+                        <option value="baptism">Batizado</option>
+                        <option value="communion">Comunhão</option>
+                        <option value="corporate">Corporativo</option>
+                        <option value="other">Outro</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Data Pretendida <span class="text-danger">*</span></label>
+                    <input type="date" class="form-control" name="event_date" required>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Data Flexível?</label>
+                    <select class="form-select" name="date_flexible">
+                        <option value="no">Não</option>
+                        <option value="yes">Sim</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Hora do Evento</label>
+                    <input type="time" class="form-control" name="event_time">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Duração Estimada</label>
+                    <input type="text" class="form-control" name="event_duration"
+                           placeholder="ex: 6 horas, dia todo">
+                </div>
+            </div>
+
+            <div class="subsection-title">Local/Venue</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Nome do Local</label>
+                    <input type="text" class="form-control" name="venue_name"
+                           placeholder="ex: Quinta do Seixo ou 'A definir'">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Cidade/Região</label>
+                    <input type="text" class="form-control" name="venue_city">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Tipo de Espaço Preferido</label>
+                <input type="text" class="form-control" name="venue_type"
+                       placeholder="ex: Interior/Exterior/Quinta/Hotel/Restaurante">
+            </div>
+
+            <div class="subsection-title">Convidados</div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Nº Total (Estimativa)</label>
+                    <input type="number" class="form-control" name="guest_count" min="0">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Adultos</label>
+                    <input type="number" class="form-control" name="guest_adults" min="0">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Crianças</label>
+                    <input type="number" class="form-control" name="guest_children" min="0">
+                </div>
+            </div>
+
+            <div class="subsection-title">Orçamento</div>
+            <div class="mb-3">
+                <label class="form-label">Orçamento Total (€)</label>
+                <input type="number" class="form-control" name="budget_total" min="0" step="100">
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Venue (€)</label>
+                    <input type="number" class="form-control" name="budget_venue" min="0">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Catering (€)</label>
+                    <input type="number" class="form-control" name="budget_catering" min="0">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Fotografia (€)</label>
+                    <input type="number" class="form-control" name="budget_photography" min="0">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Decoração (€)</label>
+                    <input type="number" class="form-control" name="budget_decoration" min="0">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Outros (€)</label>
+                    <input type="number" class="form-control" name="budget_other" min="0">
+                </div>
+            </div>
+
+            <div class="subsection-title">Estilo & Tema</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Estilo/Tema</label>
+                    <input type="text" class="form-control" name="style_theme"
+                           placeholder="ex: Rústico, Elegante, Moderno">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Cores Principais</label>
+                    <input type="text" class="form-control" name="style_colors"
+                           placeholder="ex: Branco, Dourado, Verde">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Ambiente Desejado</label>
+                <input type="text" class="form-control" name="style_ambience"
+                       placeholder="ex: Formal/Informal/Elegante/Rústico">
+            </div>
+        </div>
+
+        <!-- 3. FORNECEDORES & SERVIÇOS -->
+        <div class="section-header">
+            <h4><i class="bi bi-shop"></i> 3. Fornecedores & Serviços</h4>
+        </div>
+        <div class="form-section">
+            <div class="subsection-title">🏛️ Catering</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Empresa/Chef</label>
+                    <input type="text" class="form-control" name="catering_company">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tipo de Serviço</label>
+                    <input type="text" class="form-control" name="catering_type"
+                           placeholder="Buffet/Menu Sentado/Cocktail">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Menu/Preferências</label>
+                <textarea class="form-control" name="catering_menu" rows="2"
+                          placeholder="Entradas, prato principal, sobremesa, restrições alimentares..."></textarea>
+            </div>
+
+            <div class="subsection-title">📸 Fotografia & Vídeo</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Fotógrafo</label>
+                    <input type="text" class="form-control" name="photography_name">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Estilo</label>
+                    <input type="text" class="form-control" name="photography_style"
+                           placeholder="Reportagem/Natural/Artístico">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Videógrafo</label>
+                    <input type="text" class="form-control" name="video_name">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tipo de Vídeo</label>
+                    <input type="text" class="form-control" name="video_type"
+                           placeholder="Highlights/Filme completo/Drone">
+                </div>
+            </div>
+
+            <div class="subsection-title">🎵 Música & Entretenimento</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">DJ/Banda</label>
+                    <input type="text" class="form-control" name="music_dj">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tipo</label>
+                    <input type="text" class="form-control" name="music_type"
+                           placeholder="DJ/Banda ao vivo/Ambos">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Estilo Musical</label>
+                <input type="text" class="form-control" name="music_style"
+                       placeholder="ex: Pop, Jazz, Clássico">
+            </div>
+
+            <div class="subsection-title">💐 Decoração & Flores</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Decorador/Florist</label>
+                    <input type="text" class="form-control" name="decoration_company">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Flores Preferidas</label>
+                    <input type="text" class="form-control" name="decoration_flowers">
+                </div>
+            </div>
+
+            <div class="subsection-title">💌 Convites & Papelaria</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Designer</label>
+                    <input type="text" class="form-control" name="invites_designer">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Estilo Gráfico</label>
+                    <input type="text" class="form-control" name="invites_style">
+                </div>
+            </div>
+
+            <div class="subsection-title">🎂 Bolo</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Pastelaria</label>
+                    <input type="text" class="form-control" name="cake_company">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tipo/Sabores</label>
+                    <input type="text" class="form-control" name="cake_type">
+                </div>
+            </div>
+
+            <div class="subsection-title">🚗 Transportes</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Empresa/Tipo</label>
+                    <input type="text" class="form-control" name="transport_company"
+                           placeholder="Carro clássico/Limousine">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Transfer Convidados?</label>
+                    <select class="form-select" name="transport_guests">
+                        <option value="">Seleciona...</option>
+                        <option value="yes">Sim</option>
+                        <option value="no">Não</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="subsection-title">👗 Styling & Beleza</div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Cabeleireiro</label>
+                    <input type="text" class="form-control" name="hair_stylist">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Maquilhadora</label>
+                    <input type="text" class="form-control" name="makeup_artist">
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. TAREFAS URGENTES -->
+        <div class="section-header">
+            <h4><i class="bi bi-exclamation-triangle"></i> 4. Tarefas Urgentes</h4>
+        </div>
+        <div class="form-section">
+            <div class="mb-3">
+                <label class="form-label">Tarefas com Prioridade Máxima</label>
+                <textarea class="form-control" name="urgent_tasks" rows="4"
+                          placeholder="Lista de tarefas urgentes, uma por linha&#10;ex: Confirmar venue até 25/10&#10;Contactar fotógrafo ASAP&#10;Definir menu até próxima semana"></textarea>
+            </div>
+        </div>
+
+        <!-- 5. PENDENTES / A DECIDIR -->
+        <div class="section-header">
+            <h4><i class="bi bi-question-circle"></i> 5. Pendentes / Aguardar Decisão</h4>
+        </div>
+        <div class="form-section">
+            <div class="mb-3">
+                <label class="form-label">Decisões Pendentes do Cliente</label>
+                <textarea class="form-control" name="pending_decisions" rows="4"
+                          placeholder="O que está pendente?&#10;ex: Cliente precisa decidir entre buffet ou menu sentado&#10;Aguardando resposta do venue sobre disponibilidade"></textarea>
+            </div>
+        </div>
+
+        <!-- 6. RED FLAGS / PREOCUPAÇÕES -->
+        <div class="section-header">
+            <h4><i class="bi bi-flag"></i> 6. Red Flags / Preocupações</h4>
+        </div>
+        <div class="form-section">
+            <div class="mb-3">
+                <label class="form-label">Problemas ou Riscos Identificados</label>
+                <textarea class="form-control" name="concerns" rows="4"
+                          placeholder="Preocupações, riscos, problemas potenciais&#10;ex: Orçamento muito apertado&#10;Data pode conflitar com época alta&#10;Cliente indeciso"></textarea>
+            </div>
+        </div>
+
+        <!-- 7. NOTAS ADICIONAIS -->
+        <div class="section-header">
+            <h4><i class="bi bi-journal"></i> 7. Notas Adicionais & Observações</h4>
+        </div>
+        <div class="form-section">
+            <div class="mb-3">
+                <label class="form-label">Preferências Especiais do Cliente</label>
+                <textarea class="form-control" name="special_preferences" rows="3"
+                          placeholder="Pedidos únicos, histórias importantes, sensibilidades a ter em conta..."></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Observações do Planner</label>
+                <textarea class="form-control" name="planner_notes" rows="3"
+                          placeholder="Notas pessoais, impressões, próximos passos..."></textarea>
+            </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="text-center my-5">
+            <button type="button" class="btn btn-secondary btn-lg me-3" onclick="window.history.back()">
+                <i class="bi bi-arrow-left"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="bi bi-rocket"></i> Criar Projeto & Processar com Caroline
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Processing Modal -->
+<div class="modal fade" id="processingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-body text-center py-5">
+                <div class="spinner-border text-success mb-3" role="status" style="width: 4rem; height: 4rem;">
+                    <span class="visually-hidden">Processando...</span>
+                </div>
+                <h3 class="mb-3">🤖 Caroline está a criar o teu projeto...</h3>
+                <div class="progress mb-3" style="height: 30px;">
+                    <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-success"
+                         role="progressbar" style="width: 10%">10%</div>
+                </div>
+                <p class="text-muted mb-0" id="progressText">A criar evento...</p>
+                <small class="text-muted">Isto pode demorar 30-60 segundos</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('createProjectForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    // Gather all form data
+    const formData = new FormData(this);
+    const data = {};
+    formData.forEach((value, key) => {
+        data[key] = value;
+    });
+
+    // Show processing modal
+    const modal = new bootstrap.Modal(document.getElementById('processingModal'));
+    modal.show();
+
+    // Simulate progress
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+
+    const steps = [
+        { pct: 20, text: 'A criar evento...' },
+        { pct: 35, text: 'A guardar informações do cliente...' },
+        { pct: 50, text: 'Caroline a analisar todas as informações...' },
+        { pct: 65, text: 'A gerar timeline estratégica completa...' },
+        { pct: 80, text: 'A criar tasks para decoração, catering, fotografia...' },
+        { pct: 90, text: 'A calcular budget e criar link para cliente...' },
+    ];
+
+    let stepIndex = 0;
+    const progressInterval = setInterval(() => {
+        if (stepIndex < steps.length) {
+            const step = steps[stepIndex];
+            progressBar.style.width = step.pct + '%';
+            progressBar.textContent = step.pct + '%';
+            progressText.textContent = step.text;
+            stepIndex++;
+        }
+    }, 3000);
+
+    try {
+        const response = await fetch('/planner/projects/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        clearInterval(progressInterval);
+
+        if (result.success) {
+            progressBar.style.width = '100%';
+            progressBar.textContent = '100%';
+            progressBar.classList.remove('progress-bar-animated');
+            progressText.textContent = `✅ Projeto criado! ${result.tasks_created} tasks geradas. Link para cliente criado!`;
+
+            setTimeout(() => {
+                modal.hide();
+                showToast(`Projeto criado com sucesso! ${result.tasks_created} tasks criadas pela Caroline`, 'success');
+                window.location.href = '/planner/events/' + result.event_id;
+            }, 2000);
+        } else {
+            clearInterval(progressInterval);
+            modal.hide();
+            showToast('Erro: ' + result.error, 'error');
+        }
+    } catch (error) {
+        clearInterval(progressInterval);
+        modal.hide();
+        console.error('Error:', error);
+        showToast('Erro de conexão. Tenta novamente.', 'error');
+    }
+});
+</script>
+{% endblock %}

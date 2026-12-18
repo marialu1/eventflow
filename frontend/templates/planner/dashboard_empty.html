@@ -1,0 +1,92 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Dashboard - EventFlow{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-8 mx-auto text-center">
+            <!-- Welcome Card -->
+            <div class="card shadow-lg border-0 mb-4">
+                <div class="card-body p-5">
+                    <div class="mb-4">
+                        <i class="bi bi-calendar-heart text-primary" style="font-size: 100px; opacity: 0.3;"></i>
+                    </div>
+                    <h1 class="mb-3">Bem-vindo, {{ planner.name }}!</h1>
+                    <p class="lead text-muted mb-4">
+                        O teu espaço de gestão de eventos está pronto.
+                    </p>
+
+                    <!-- Empty State -->
+                    <div class="bg-light rounded p-5 my-4">
+                        <i class="bi bi-calendar-x text-muted d-block mb-3" style="font-size: 60px;"></i>
+                        <h4 class="text-muted">Ainda não tens eventos criados</h4>
+                        <p class="text-muted small">Cria o teu primeiro evento para começar!</p>
+                    </div>
+
+                    <!-- CTA Button -->
+                    <a href="/planner/events/create" class="btn btn-primary btn-lg px-5 py-3 shadow-sm">
+                        <i class="bi bi-plus-circle-fill"></i> Criar Primeiro Evento
+                    </a>
+
+                    <div class="mt-5 text-muted small">
+                        <p><strong>Começa agora:</strong></p>
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-4">
+                                <div class="p-3 bg-white rounded">
+                                    <i class="bi bi-1-circle text-primary fs-4"></i>
+                                    <p class="mb-0 mt-2 small">Cria um evento</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 bg-white rounded">
+                                    <i class="bi bi-2-circle text-primary fs-4"></i>
+                                    <p class="mb-0 mt-2 small">Usa Caroline AI</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 bg-white rounded">
+                                    <i class="bi bi-3-circle text-primary fs-4"></i>
+                                    <p class="mb-0 mt-2 small">Gere tarefas</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <a href="/planner/settings" class="card h-100 text-decoration-none hover-shadow">
+                        <div class="card-body text-center p-4">
+                            <i class="bi bi-gear text-secondary fs-2"></i>
+                            <h6 class="mt-2 mb-0">Completar Perfil</h6>
+                            <small class="text-muted">Adiciona mais informações</small>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <a href="/planner/calendar" class="card h-100 text-decoration-none hover-shadow">
+                        <div class="card-body text-center p-4">
+                            <i class="bi bi-calendar3 text-info fs-2"></i>
+                            <h6 class="mt-2 mb-0">Ver Calendário</h6>
+                            <small class="text-muted">Planeia os teus eventos</small>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-shadow {
+        transition: all 0.3s ease;
+    }
+    .hover-shadow:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+</style>
+{% endblock %}

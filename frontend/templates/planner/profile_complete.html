@@ -1,0 +1,116 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Perfil Completo - EventFlow{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-7 mx-auto">
+            <!-- Progress -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="badge bg-warning">Passo 3 de 3</span>
+                    <span class="text-muted small">Perfil Completo</span>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-warning" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-header bg-warning">
+                    <h4 class="mb-0"><i class="bi bi-star"></i> Perfil Completo (Opcional)</h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if error %}
+                    <div class="alert alert-danger">{{ error }}</div>
+                    {% endif %}
+
+                    <form method="POST" action="/planner/profile-complete">
+                        <!-- Website -->
+                        <div class="mb-3">
+                            <label for="website" class="form-label">
+                                <i class="bi bi-globe"></i> Website
+                            </label>
+                            <input
+                                type="url"
+                                class="form-control"
+                                id="website"
+                                name="website"
+                                value="{{ profile.website if profile else '' }}"
+                                placeholder="https://www.exemplo.com"
+                            >
+                        </div>
+
+                        <!-- Portfolio -->
+                        <div class="mb-3">
+                            <label for="portfolio_url" class="form-label">
+                                <i class="bi bi-images"></i> Portfolio / Instagram
+                            </label>
+                            <input
+                                type="url"
+                                class="form-control"
+                                id="portfolio_url"
+                                name="portfolio_url"
+                                value="{{ profile.portfolio_url if profile else '' }}"
+                                placeholder="https://www.instagram.com/..."
+                            >
+                        </div>
+
+                        <!-- Location -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="city" class="form-label">
+                                    <i class="bi bi-geo-alt"></i> Cidade
+                                </label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="city"
+                                    name="city"
+                                    value="{{ profile.city if profile else '' }}"
+                                    placeholder="Lisboa"
+                                >
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="country" class="form-label">País</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="country"
+                                    name="country"
+                                    value="{{ profile.country if profile else 'Portugal' }}"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Bio -->
+                        <div class="mb-4">
+                            <label for="bio" class="form-label">
+                                <i class="bi bi-card-text"></i> Bio
+                            </label>
+                            <textarea
+                                class="form-control"
+                                id="bio"
+                                name="bio"
+                                rows="4"
+                                placeholder="Conta um pouco sobre ti e teu trabalho..."
+                            >{{ profile.bio if profile else '' }}</textarea>
+                            <div class="form-text">Breve descrição profissional</div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-check-circle"></i> Finalizar Perfil
+                            </button>
+                            <a href="/planner/profile-done?skip=true" class="btn btn-outline-secondary">
+                                Saltar por agora
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,240 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Analytics & Insights{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-bar-chart-fill"></i> Analytics & Insights</h2>
+            <p class="text-muted">Comprehensive view of your events, tasks, and performance metrics</p>
+        </div>
+        <div class="col-auto">
+            <a href="/planner/projects/create" class="btn btn-planner">
+                <i class="bi bi-plus-circle"></i> Criar Novo Projeto
+            </a>
+        </div>
+    </div>
+
+    <!-- Top Charts Row -->
+    <div class="row g-4 mb-4">
+        <!-- Tasks by Status (Pie Chart) -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="chart-container" style="position: relative; height:280px">
+                        <canvas id="tasksStatusChart"></canvas>
+                    </div>
+                    <p class="text-center text-muted small mt-2 mb-0">Tasks by Status</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks by Priority (Doughnut Chart) -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="chart-container" style="position: relative; height:280px">
+                        <canvas id="tasksPriorityChart"></canvas>
+                    </div>
+                    <p class="text-center text-muted small mt-2 mb-0">Tasks by Priority</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Guest RSVPs (Donut Chart) -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="chart-container" style="position: relative; height:280px">
+                        <canvas id="rsvpChart"></canvas>
+                    </div>
+                    <p class="text-center text-muted small mt-2 mb-0">Guest RSVPs</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Charts Row -->
+    <div class="row g-4">
+        <!-- Events Timeline (Bar Chart) -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="chart-container" style="position: relative; height:320px">
+                        <canvas id="eventsTimelineChart"></canvas>
+                    </div>
+                    <p class="text-center text-muted small mt-2 mb-0">Events Timeline (Last 6 Months)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vendor Bookings (Horizontal Bar Chart) -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="chart-container" style="position: relative; height:320px">
+                        <canvas id="vendorStatsChart"></canvas>
+                    </div>
+                    <p class="text-center text-muted small mt-2 mb-0">Vendor Bookings by Status</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+
+<script>
+// Fetch analytics data and render charts
+async function loadAnalytics() {
+    try {
+        const response = await fetch('/planner/api/analytics');
+        const data = await response.json();
+
+        if (data.error) {
+            console.error('Failed to load analytics:', data.error);
+            return;
+        }
+
+        // Tasks by Status (Pie Chart)
+        const taskStatusCtx = document.getElementById('tasksStatusChart').getContext('2d');
+        new Chart(taskStatusCtx, {
+            type: 'pie',
+            data: {
+                labels: ['Pending', 'In Progress', 'Completed'],
+                datasets: [{
+                    data: [
+                        data.tasks_by_status.pending || 0,
+                        data.tasks_by_status.in_progress || 0,
+                        data.tasks_by_status.completed || 0
+                    ],
+                    backgroundColor: ['#ffc107', '#17a2b8', '#28a745']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // Tasks by Priority (Doughnut Chart)
+        const taskPriorityCtx = document.getElementById('tasksPriorityChart').getContext('2d');
+        new Chart(taskPriorityCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['High', 'Medium', 'Low'],
+                datasets: [{
+                    data: [
+                        data.tasks_by_priority.high || 0,
+                        data.tasks_by_priority.medium || 0,
+                        data.tasks_by_priority.low || 0
+                    ],
+                    backgroundColor: ['#dc3545', '#ffc107', '#28a745']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // Guest RSVPs (Donut Chart)
+        const rsvpCtx = document.getElementById('rsvpChart').getContext('2d');
+        new Chart(rsvpCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Confirmed', 'Pending', 'Declined'],
+                datasets: [{
+                    data: [
+                        data.rsvp_stats.confirmed || 0,
+                        data.rsvp_stats.pending || 0,
+                        data.rsvp_stats.declined || 0
+                    ],
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // Events Timeline (Bar Chart)
+        const timelineCtx = document.getElementById('eventsTimelineChart').getContext('2d');
+        new Chart(timelineCtx, {
+            type: 'bar',
+            data: {
+                labels: data.events_timeline.labels || [],
+                datasets: [{
+                    label: 'Events',
+                    data: data.events_timeline.counts || [],
+                    backgroundColor: '#667eea'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+
+        // Vendor Bookings (Horizontal Bar Chart)
+        const vendorCtx = document.getElementById('vendorStatsChart').getContext('2d');
+        new Chart(vendorCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Confirmed', 'Pending', 'Cancelled'],
+                datasets: [{
+                    label: 'Bookings',
+                    data: [
+                        data.vendor_stats.confirmed || 0,
+                        data.vendor_stats.pending || 0,
+                        data.vendor_stats.cancelled || 0
+                    ],
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+
+        console.log('✅ Analytics charts loaded successfully');
+    } catch (error) {
+        console.error('Error loading analytics:', error);
+    }
+}
+
+// Load analytics on page load
+document.addEventListener('DOMContentLoaded', () => {
+    loadAnalytics();
+});
+</script>
+{% endblock %}

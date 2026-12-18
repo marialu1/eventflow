@@ -1,0 +1,339 @@
+{% extends "client/base.html" %}
+
+{% block title %}Dashboard - {{ event.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="page-title">
+            <i class="bi bi-calendar-heart"></i> {{ event.name }}
+        </h1>
+        <p class="text-muted mb-4">
+            <i class="bi bi-geo-alt"></i> {{ event.venue_name or 'Venue TBD' }} |
+            <i class="bi bi-calendar3"></i> {{ event.event_date }} |
+            <i class="bi bi-person"></i> {{ client_profile.client_name if client_profile else client.email }}
+        </p>
+    </div>
+</div>
+
+<!-- Event Stats -->
+<div class="row g-4 mb-4">
+    <!-- Task Progress -->
+    <div class="col-md-3 col-sm-6">
+        <a href="/client/event/{{ event.id }}#tasks" class="text-decoration-none">
+            <div class="card stat-card" style="cursor: pointer;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">
+                        <i class="bi bi-list-check"></i> Planning Progress
+                    </h6>
+                    <h2 class="mb-0">{{ task_completion_pct }}%</h2>
+                    <div class="progress mt-2" style="height: 8px;">
+                        <div class="progress-bar progress-bar-client"
+                             style="width: {{ task_completion_pct }}%"></div>
+                    </div>
+                    <small class="text-muted">{{ completed_tasks }}/{{ total_tasks }} tasks completed</small>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Vendors -->
+    <div class="col-md-3 col-sm-6">
+        <a href="/client/event/{{ event.id }}#vendors" class="text-decoration-none">
+            <div class="card stat-card" style="cursor: pointer;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">
+                        <i class="bi bi-briefcase"></i> Vendors
+                    </h6>
+                    <h2 class="mb-0">{{ confirmed_vendors }}</h2>
+                    <small class="text-muted">of {{ total_vendors }} confirmed</small>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Guests -->
+    <div class="col-md-3 col-sm-6">
+        <a href="/client/event/{{ event.id }}#guests" class="text-decoration-none">
+            <div class="card stat-card" style="cursor: pointer;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">
+                        <i class="bi bi-people"></i> Guest RSVPs
+                    </h6>
+                    <h2 class="mb-0">{{ confirmed_guests }}</h2>
+                    <small class="text-muted">of {{ total_guests }} confirmed</small>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Budget -->
+    <div class="col-md-3 col-sm-6">
+        <a href="/client/event/{{ event.id }}#vendors" class="text-decoration-none">
+            <div class="card stat-card" style="cursor: pointer;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">
+                        <i class="bi bi-cash-stack"></i> Total Budget
+                    </h6>
+                    <h2 class="mb-0">€{{ "%.0f"|format(total_budget) }}</h2>
+                    <small class="text-muted">vendor quotes</small>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title mb-3">
+                    <i class="bi bi-lightning"></i> Quick Actions
+                </h5>
+                <div class="row g-2">
+                    <div class="col-md-3 col-sm-6">
+                        <a href="/client/event/{{ event.id }}" class="btn btn-outline-client w-100">
+                            <i class="bi bi-eye"></i> View Event Details
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <button class="btn btn-outline-client w-100" data-bs-toggle="modal" data-bs-target="#requestModal">
+                            <i class="bi bi-chat-dots"></i> Send Request
+                        </button>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <button class="btn btn-outline-client w-100" data-bs-toggle="modal" data-bs-target="#inspirationModal">
+                            <i class="bi bi-images"></i> My Inspiration
+                        </button>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <button class="btn btn-outline-client w-100" data-bs-toggle="modal" data-bs-target="#docsModal">
+                            <i class="bi bi-folder"></i> My Documents
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Event Status -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Event Status</h5>
+            </div>
+            <div class="card-body">
+                {% if event.status == "planning" %}
+                <div class="alert alert-info">
+                    <i class="bi bi-clock-history"></i> Your event is currently in the <strong>planning phase</strong>.
+                    Your planner is working hard to bring your vision to life!
+                </div>
+                {% elif event.status == "ready" %}
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle"></i> Your event is <strong>ready</strong> and on track!
+                </div>
+                {% endif %}
+
+                <h6 class="mt-3">What's Happening:</h6>
+                <ul class="list-unstyled">
+                    <li><i class="bi bi-check-circle text-success"></i> {{ completed_tasks }} tasks completed</li>
+                    <li>
+                        {% if confirmed_vendors == total_vendors %}
+                        <i class="bi bi-check-circle text-success"></i> All vendors confirmed
+                        {% else %}
+                        <i class="bi bi-hourglass-split text-warning"></i> Confirming vendors ({{ confirmed_vendors }}/{{ total_vendors }})
+                        {% endif %}
+                    </li>
+                    <li>
+                        {% if confirmed_guests > 0 %}
+                        <i class="bi bi-check-circle text-success"></i> {{ confirmed_guests }} guests confirmed
+                        {% else %}
+                        <i class="bi bi-envelope text-info"></i> Awaiting guest RSVPs
+                        {% endif %}
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-chat-square-dots"></i> My Requests</h5>
+            </div>
+            <div class="card-body">
+                {% if pending_requests > 0 %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-clock"></i> You have <strong>{{ pending_requests }}</strong> pending request(s).
+                </div>
+                {% else %}
+                <p class="text-muted">
+                    <i class="bi bi-check-all"></i> No pending requests. Everything looks good!
+                </p>
+                {% endif %}
+
+                <button class="btn btn-client w-100" data-bs-toggle="modal" data-bs-target="#requestModal">
+                    <i class="bi bi-plus-circle"></i> Submit New Request
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Request Modal -->
+<div class="modal fade" id="requestModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-chat-dots"></i> Send Request to Planner</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/client/request" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="request_type" class="form-label">Request Type</label>
+                        <select class="form-select" id="request_type" name="request_type" required>
+                            <option value="question">Question</option>
+                            <option value="vendor">Vendor Request</option>
+                            <option value="guest">Guest Related</option>
+                            <option value="preference">Preference Change</option>
+                            <option value="general">General Request</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Subject</label>
+                        <input type="text" class="form-control" id="title" name="title" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Details</label>
+                        <textarea class="form-control" id="description" name="description" rows="4"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-client">
+                        <i class="bi bi-send"></i> Send Request
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Inspiration Modal -->
+<div class="modal fade" id="inspirationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-images"></i> My Inspiration Board</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-lightbulb"></i> Upload photos, Pinterest links, or any references that inspire your event vision.
+                    Your planner will be notified of new uploads!
+                </div>
+
+                <!-- Upload Form -->
+                <form action="/client/inspiration/upload" method="POST" enctype="multipart/form-data" id="inspirationForm">
+                    <div class="mb-3">
+                        <label for="inspiration_type" class="form-label">Type</label>
+                        <select class="form-select" id="inspiration_type" name="inspiration_type" required>
+                            <option value="photo">Photo/Image</option>
+                            <option value="link">Pinterest/Web Link</option>
+                            <option value="note">Written Note/Idea</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="fileUploadDiv">
+                        <label for="inspiration_file" class="form-label">Upload Image</label>
+                        <input type="file" class="form-control" id="inspiration_file" name="file" accept="image/*">
+                        <small class="text-muted">Max 5MB - JPG, PNG, GIF</small>
+                    </div>
+
+                    <div class="mb-3 d-none" id="linkInputDiv">
+                        <label for="inspiration_link" class="form-label">Link URL</label>
+                        <input type="url" class="form-control" id="inspiration_link" name="link" placeholder="https://pinterest.com/...">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="inspiration_notes" class="form-label">Notes/Description</label>
+                        <textarea class="form-control" id="inspiration_notes" name="notes" rows="3" placeholder="Describe what you love about this..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-client w-100">
+                        <i class="bi bi-upload"></i> Upload Inspiration
+                    </button>
+                </form>
+
+                <hr class="my-4">
+
+                <!-- Existing Inspirations (placeholder for now) -->
+                <h6 class="text-muted">Your Inspiration Gallery:</h6>
+                <p class="text-muted text-center py-3">
+                    <i class="bi bi-image"></i> No inspirations uploaded yet. Start sharing your vision!
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Documents Modal -->
+<div class="modal fade" id="docsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-folder"></i> My Documents</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Access contracts, invoices, and important documents shared by your planner.
+                </div>
+
+                <!-- Document List (placeholder) -->
+                <div class="list-group">
+                    <div class="list-group-item text-center text-muted py-4">
+                        <i class="bi bi-file-earmark-text" style="font-size: 2rem;"></i>
+                        <p class="mb-0 mt-2">No documents available yet.</p>
+                        <small>Your planner will upload contracts and documents here as they become available.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Toggle inspiration form fields based on type
+document.getElementById('inspiration_type').addEventListener('change', function() {
+    const type = this.value;
+    const fileDiv = document.getElementById('fileUploadDiv');
+    const linkDiv = document.getElementById('linkInputDiv');
+    const fileInput = document.getElementById('inspiration_file');
+    const linkInput = document.getElementById('inspiration_link');
+
+    if (type === 'photo') {
+        fileDiv.classList.remove('d-none');
+        linkDiv.classList.add('d-none');
+        fileInput.required = true;
+        linkInput.required = false;
+    } else if (type === 'link') {
+        fileDiv.classList.add('d-none');
+        linkDiv.classList.remove('d-none');
+        fileInput.required = false;
+        linkInput.required = true;
+    } else {
+        fileDiv.classList.add('d-none');
+        linkDiv.classList.add('d-none');
+        fileInput.required = false;
+        linkInput.required = false;
+    }
+});
+</script>
+{% endblock %}

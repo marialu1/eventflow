@@ -1,0 +1,2563 @@
+{% extends "planner/base.html" %}
+
+{% block title %}{{ event.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/planner/dashboard">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="/planner/events">Events</a></li>
+                    <li class="breadcrumb-item active">{{ event.name }}</li>
+                </ol>
+            </nav>
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h2>
+                        <i class="bi bi-calendar-event"></i> {{ event.name }}
+                        {% if event.status == 'planning' %}
+                        <span class="badge bg-secondary">Planning</span>
+                        {% elif event.status == 'ready' %}
+                        <span class="badge bg-info">Ready</span>
+                        {% elif event.status == 'in_progress' %}
+                        <span class="badge bg-warning text-dark">In Progress</span>
+                        {% elif event.status == 'completed' %}
+                        <span class="badge bg-success">Completed</span>
+                        {% elif event.status == 'cancelled' %}
+                        <span class="badge bg-danger">Cancelled</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ event.status }}</span>
+                        {% endif %}
+                    </h2>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-outline-planner" data-bs-toggle="modal" data-bs-target="#editEventModal">
+                        <i class="bi bi-pencil-square"></i> Edit Event
+                    </button>
+                    {% if lead %}
+                    <button class="btn btn-outline-warning" onclick="revertToLead({{ event.id }}, {{ lead.id }})" title="Reverter este projeto para lead para usar o formulário extenso">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reverter para Lead
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            <p class="text-muted">
+                {% if event.event_date %}
+                <i class="bi bi-calendar"></i> {{ event.event_date|format_date('%d %B %Y') }}
+                {% if days_until is not none %}
+                {% if days_until < 0 %}
+                - <span class="badge bg-secondary">Past Event</span>
+                {% elif days_until == 0 %}
+                - <span class="badge bg-danger">Today!</span>
+                {% elif days_until <= 7 %}
+                - <span class="badge bg-warning">In {{ days_until}} days</span>
+                {% else %}
+                - <span class="badge bg-info">In {{ days_until }} days</span>
+                {% endif %}
+                {% endif %}
+                {% endif %}
+                {% if event.venue_name %}
+                | <i class="bi bi-geo-alt"></i> {{ event.venue_name }}
+                {% endif %}
+                | <span class="badge badge-planner">{{ event.event_type or 'other' }}</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- Nav Tabs -->
+    <ul class="nav nav-tabs nav-fill mb-4" id="eventTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">
+                <i class="bi bi-grid"></i> Overview & Tasks
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="vendors-tab" data-bs-toggle="tab" data-bs-target="#vendors" type="button" role="tab">
+                <i class="bi bi-shop"></i> Vendors <span class="badge bg-secondary">{{ vendors|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="guests-tab" data-bs-toggle="tab" data-bs-target="#guests" type="button" role="tab">
+                <i class="bi bi-people"></i> Guests <span class="badge bg-secondary">{{ guest_stats.total }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="budget-tab" data-bs-toggle="tab" data-bs-target="#budget" type="button" role="tab">
+                <i class="bi bi-cash-stack"></i> Budget
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="notes-tab" data-bs-toggle="tab" data-bs-target="#notes" type="button" role="tab">
+                <i class="bi bi-journal-text"></i> Notas Gerais
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="eventTabsContent">
+        <!-- Overview Tab -->
+        <div class="tab-pane fade show active" id="overview" role="tabpanel">
+            <!-- Stats Row -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Task Progress</h6>
+                            <h3>{{ task_stats.progress }}%</h3>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" style="width: {{ task_stats.progress }}%"></div>
+                            </div>
+                            <small class="text-muted">{{ task_stats.completed }}/{{ task_stats.total }} completed</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Vendors</h6>
+                            <h3><i class="bi bi-shop text-success"></i> {{ vendors|length }}</h3>
+                            <small class="text-muted">Service providers</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Guests</h6>
+                            <h3><i class="bi bi-people text-info"></i> {{ guest_stats.total }}</h3>
+                            <small class="text-muted">{{ guest_stats.confirmed }} confirmed</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Budget</h6>
+                            {% if event.budget %}
+                            <h3 class="text-success">€{{ event.budget }}</h3>
+                            <small class="text-muted">€{{ "%.0f"|format(budget.spent) }} spent</small>
+                            {% else %}
+                            <h3 class="text-muted">-</h3>
+                            <small class="text-muted">Not set</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Share Link for Client -->
+            {% if event.share_token %}
+            <div class="alert alert-info mt-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1"><i class="bi bi-link-45deg"></i> Link para Cliente</h6>
+                        <small>Partilha este link com a cliente para ela ver o progresso do evento:</small>
+                    </div>
+                </div>
+                <div class="input-group mt-2">
+                    <input type="text" class="form-control" id="shareLink"
+                           value="{{ request.base_url }}event/{{ event.share_token }}" readonly>
+                    <button class="btn btn-primary" onclick="copyShareLink()">
+                        <i class="bi bi-clipboard"></i> Copiar
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Two Column Layout: Tasks Left, Meetings+Notes Right -->
+            <div class="row mt-4">
+                <!-- LEFT COLUMN: Tasks (70%) -->
+                <div class="col-md-8">
+            <!-- Tasks Section -->
+            <div class="card mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-list-check"></i> Tasks</h5>
+                    <div>
+                        <button class="btn btn-sm btn-planner me-2" data-bs-toggle="modal" data-bs-target="#createTaskModal">
+                            <i class="bi bi-plus-circle"></i> Nova Task
+                        </button>
+                        <span class="badge bg-warning">{{ task_stats.pending }} pending</span>
+                        <span class="badge bg-success">{{ task_stats.completed }} done</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if tasks_by_category %}
+                    <!-- Progress Chart -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="text-center mb-3">Progresso das Tasks</h6>
+                                    <canvas id="tasksProgressChart" style="max-height: 250px;"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="mb-3">Estatísticas</h6>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Completadas</span>
+                                            <strong class="text-success">{{ task_stats.completed }}</strong>
+                                        </div>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar bg-success" style="width: {{ task_stats.progress }}%"></div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Em Progresso</span>
+                                            <strong class="text-primary">{{ tasks|selectattr('status', 'equalto', 'in_progress')|list|length }}</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Pendentes</span>
+                                            <strong class="text-warning">{{ task_stats.pending }}</strong>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="d-flex justify-content-between">
+                                        <span><strong>Total</strong></span>
+                                        <strong>{{ task_stats.total }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tasks grouped by category - Collapsible Accordions -->
+                    <div class="accordion" id="tasksAccordion">
+                        {% for category, tasks in tasks_by_category.items() %}
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="heading{{ loop.index }}">
+                                <button class="accordion-button {% if loop.index > 1 %}collapsed{% endif %}" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#collapse{{ loop.index }}"
+                                        aria-expanded="{% if loop.index == 1 %}true{% else %}false{% endif %}"
+                                        aria-controls="collapse{{ loop.index }}">
+                                    <i class="bi bi-tag me-2"></i>
+                                    <strong>{{ category }}</strong>
+                                    <span class="badge bg-secondary ms-2">{{ tasks|length }}</span>
+                                    <span class="ms-2 small text-muted">
+                                        ({{ tasks|selectattr('status', 'equalto', 'completed')|list|length }}/{{ tasks|length }} done)
+                                    </span>
+                                </button>
+                            </h2>
+                            <div id="collapse{{ loop.index }}"
+                                 class="accordion-collapse collapse {% if loop.index == 1 %}show{% endif %}"
+                                 aria-labelledby="heading{{ loop.index }}"
+                                 data-bs-parent="#tasksAccordion">
+                                <div class="accordion-body p-0">
+                                    <div class="list-group list-group-flush">
+                                        {% for task in tasks %}
+                                        <div class="list-group-item">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div class="flex-grow-1">
+                                                    <div class="d-flex align-items-center">
+                                                        {% if task.status == 'completed' %}
+                                                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                                        <span class="text-decoration-line-through">{{ task.title }}</span>
+                                                        {% elif task.status == 'in_progress' %}
+                                                        <i class="bi bi-arrow-repeat text-primary me-2"></i>
+                                                        <strong>{{ task.title }}</strong>
+                                                        {% else %}
+                                                        <i class="bi bi-circle text-muted me-2"></i>
+                                                        {{ task.title }}
+                                                        {% endif %}
+                                                    </div>
+                                                    {% if task.description %}
+                                                    <small class="text-muted d-block mt-1">{{ task.description }}</small>
+                                                    {% endif %}
+                                                    <div class="mt-1">
+                                                        {% if task.priority %}
+                                                        <span class="badge
+                                                            {% if task.priority == 'critical' %}bg-danger
+                                                            {% elif task.priority == 'high' %}bg-warning
+                                                            {% elif task.priority == 'medium' %}bg-info
+                                                            {% else %}bg-secondary
+                                                            {% endif %}">
+                                                            {{ task.priority }}
+                                                        </span>
+                                                        {% endif %}
+                                                        {% if task.due_date %}
+                                                        <small class="text-muted">
+                                                            <i class="bi bi-calendar"></i> Due: {{ task.due_date|format_date('%d %b') }}
+                                                        </small>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <div class="ms-3 d-flex flex-column align-items-end">
+                                                    <span class="badge mb-1
+                                                        {% if task.status == 'completed' %}bg-success
+                                                        {% elif task.status == 'in_progress' %}bg-primary
+                                                        {% else %}bg-secondary
+                                                        {% endif %}">
+                                                        {{ task.status }}
+                                                    </span>
+                                                    <button class="btn btn-sm btn-outline-secondary"
+                                                            onclick="editTask({{ task.id }}, '{{ task.title|replace("'", "\\'") }}', '{{ task.status }}', '{{ task.due_date or "" }}', `{{ task.description or "" }}`)"
+                                                            title="Edit task">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-list-check" style="font-size: 3rem; color: #ccc;"></i>
+                        <p class="text-muted mt-3">No tasks yet for this event</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+                </div>
+                <!-- END LEFT COLUMN -->
+
+                <!-- RIGHT COLUMN: Meetings + Notes (30%) -->
+                <div class="col-md-4">
+                    <!-- Meetings Widget -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="bi bi-calendar2-event"></i> Meetings</h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Mini Calendar -->
+                            <div class="mb-3">
+                                <div id="miniCalendar" style="font-size: 0.85rem;">
+                                    <!-- Calendar will be rendered here -->
+                                </div>
+                                <!-- Legend -->
+                                <div class="mt-2 d-flex flex-wrap gap-2 justify-content-center" style="font-size: 0.75rem;">
+                                    <span><span class="badge" style="background: #3b82f6;">▪</span> Meetings</span>
+                                    <span><span class="badge" style="background: #f59e0b;">▪</span> Vendors</span>
+                                    <span><span class="badge" style="background: #10b981;">▪</span> Evento</span>
+                                </div>
+                            </div>
+                            <hr>
+                            <!-- Meetings List -->
+                            <div id="overviewMeetingsWidget">
+                                <div class="text-center py-3">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- END RIGHT COLUMN -->
+            </div>
+            <!-- END TWO COLUMN LAYOUT -->
+        </div>
+
+        <!-- Vendors Tab -->
+        <div class="tab-pane fade" id="vendors" role="tabpanel">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-shop"></i> Vendors</h5>
+                </div>
+                <div class="card-body">
+                    {% if vendors %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Vendor</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Quoted Price</th>
+                                    <th>Telegram</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for booking, vendor in vendors %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ vendor.business_name }}</strong>
+                                        {% if vendor.email %}
+                                        <br><small class="text-muted">{{ vendor.email }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ vendor.vendor_type }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge
+                                            {% if booking.status == 'confirmed' %}bg-success
+                                            {% elif booking.status == 'pending' %}bg-warning
+                                            {% elif booking.status == 'cancelled' %}bg-danger
+                                            {% else %}bg-secondary
+                                            {% endif %}">
+                                            {{ booking.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if booking.quoted_price %}
+                                        €{{ "%.2f"|format(booking.quoted_price / 100) }}
+                                        {% else %}
+                                        <span class="text-muted">TBD</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-info"
+                                                onclick="createTelegramGroup({{ event.id }}, {{ vendor.id }}, '{{ vendor.business_name }}')">
+                                            <i class="bi bi-telegram"></i> Create Group
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <a href="/vendor/dashboard" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-shop" style="font-size: 3rem; color: #ccc;"></i>
+                        <p class="text-muted mt-3">No vendors booked yet</p>
+                        <a href="/planner/vendors" class="btn btn-outline-success">Browse Vendors</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <!-- End Vendors Tab -->
+
+        <!-- Guests Tab -->
+        <div class="tab-pane fade" id="guests" role="tabpanel">
+            <!-- Stats Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3 col-sm-6">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="text-muted">Total Invited</h6>
+                            <h3 class="mb-0">{{ guest_stats.total }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="text-muted">Confirmed</h6>
+                            <h3 class="mb-0 text-success">{{ guest_stats.confirmed }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="text-muted">Pending</h6>
+                            <h3 class="mb-0 text-warning">{{ guest_stats.pending }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="text-muted">Declined</h6>
+                            <h3 class="mb-0 text-danger">{{ guest_stats.declined }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-2-4 col-sm-6">
+                            <button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#addGuestModal">
+                                <i class="bi bi-person-plus"></i> Add Guest
+                            </button>
+                        </div>
+                        <div class="col-md-2-4 col-sm-6">
+                            <button class="btn btn-warning w-100" data-bs-toggle="modal" data-bs-target="#importCsvModal">
+                                <i class="bi bi-upload"></i> Import CSV
+                            </button>
+                        </div>
+                        <div class="col-md-2-4 col-sm-6">
+                            <button class="btn btn-info w-100" onclick="sendRSVPInvites()">
+                                <i class="bi bi-envelope"></i> Send Invites
+                            </button>
+                        </div>
+                        <div class="col-md-2-4 col-sm-6">
+                            <a href="/planner/events/{{ event.id }}/guests/export" class="btn btn-secondary w-100">
+                                <i class="bi bi-download"></i> Export CSV
+                            </a>
+                        </div>
+                        <div class="col-md-2-4 col-sm-6">
+                            <button class="btn btn-outline-primary w-100" onclick="loadGuestList()">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Guest Analytics -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Guest Analytics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3" id="guestAnalytics">
+                        <!-- Will be populated by JavaScript -->
+                        <div class="col-12 text-center text-muted">
+                            <div class="spinner-border spinner-border-sm" role="status"></div>
+                            Loading analytics...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label small">Filter by Category:</label>
+                            <select class="form-select form-select-sm" id="filterCategory" onchange="filterGuests()">
+                                <option value="">All Categories</option>
+                                <option value="vip">VIP</option>
+                                <option value="family">Family</option>
+                                <option value="friends">Friends</option>
+                                <option value="work">Work</option>
+                                <option value="bride">Bride Side</option>
+                                <option value="groom">Groom Side</option>
+                                <option value="guest">General Guest</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Filter by Status:</label>
+                            <select class="form-select form-select-sm" id="filterStatus" onchange="filterGuests()">
+                                <option value="">All Statuses</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="pending">Pending</option>
+                                <option value="declined">Declined</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Search:</label>
+                            <input type="text" class="form-control form-select-sm" id="searchGuests"
+                                   placeholder="Search by name or email" onkeyup="filterGuests()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Guest List Table -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-people"></i> Guest List</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="guestsTable">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Category</th>
+                                    <th>Status</th>
+                                    <th>Plus Ones</th>
+                                    <th>Dietary</th>
+                                    <th>Check-in</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="guestsTableBody">
+                                <tr>
+                                    <td colspan="9" class="text-center">
+                                        <div class="spinner-border spinner-border-sm" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                        Loading guests...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- End Guests Tab -->
+
+        <!-- Budget Tab -->
+        <div class="tab-pane fade" id="budget" role="tabpanel">
+            <!-- Budget Summary -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="text-muted">Total Quoted</h6>
+                            <h3 class="mb-0">€{{ "%.2f"|format(budget.total) }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="text-muted">Spent (Confirmed)</h6>
+                            <h3 class="mb-0 text-danger">€{{ "%.2f"|format(budget.spent) }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="text-muted">Remaining</h6>
+                            <h3 class="mb-0 text-success">€{{ "%.2f"|format(budget.remaining) }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if budget.total > 0 %}
+            <!-- Budget Progress -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h6 class="mb-3">Budget Usage</h6>
+                    <div class="progress" style="height: 30px;">
+                        <div class="progress-bar
+                            {% if (budget.spent / budget.total * 100) > 90 %}bg-danger
+                            {% elif (budget.spent / budget.total * 100) > 75 %}bg-warning
+                            {% else %}bg-success
+                            {% endif %}"
+                             style="width: {{ (budget.spent / budget.total * 100)|int }}%">
+                            {{ (budget.spent / budget.total * 100)|int }}% Used
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Budget Breakdown by Vendor -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-list-ul"></i> Budget Breakdown</h5>
+                </div>
+                <div class="card-body">
+                    {% if vendors %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Vendor / Service</th>
+                                    <th>Category</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Amount</th>
+                                    <th class="text-end">% of Budget</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for booking, vendor in vendors %}
+                                {% if booking.quoted_price %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ vendor.business_name }}</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ vendor.vendor_type|title }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge
+                                            {% if booking.status == 'confirmed' or booking.status == 'completed' %}bg-success
+                                            {% elif booking.status == 'pending' %}bg-warning
+                                            {% else %}bg-secondary
+                                            {% endif %}">
+                                            {{ booking.status }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong>€{{ "%.2f"|format(booking.quoted_price / 100) }}</strong>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="progress" style="height: 20px; width: 100px; float: right;">
+                                            <div class="progress-bar bg-primary"
+                                                 style="width: {{ ((booking.quoted_price / 100) / budget.total * 100)|int }}%">
+                                                {{ ((booking.quoted_price / 100) / budget.total * 100)|int }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-secondary">
+                                    <th colspan="3">Total Quoted</th>
+                                    <th class="text-end">€{{ "%.2f"|format(budget.total) }}</th>
+                                    <th class="text-end">100%</th>
+                                </tr>
+                                <tr class="table-danger">
+                                    <th colspan="3">Total Spent (Confirmed)</th>
+                                    <th class="text-end">€{{ "%.2f"|format(budget.spent) }}</th>
+                                    <th class="text-end">{{ ((budget.spent / budget.total * 100)|int) if budget.total > 0 else 0 }}%</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-cash-stack" style="font-size: 3rem; color: #ccc;"></i>
+                        <p class="text-muted mt-3">No vendors booked yet</p>
+                        <p class="small">Book vendors to see budget breakdown</p>
+                        <a href="/planner/vendors" class="btn btn-outline-primary">Browse Vendors</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <!-- No Budget Set -->
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-cash-stack" style="font-size: 4rem; color: #ccc;"></i>
+                    <h5 class="mt-3">No Budget Information</h5>
+                    <p class="text-muted">Start booking vendors to track your event budget</p>
+                    <a href="/planner/vendors" class="btn btn-planner mt-2">
+                        <i class="bi bi-shop"></i> Browse Vendors
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        <!-- End Budget Tab -->
+
+        <!-- Notas Gerais Tab -->
+        <div class="tab-pane fade" id="notes" role="tabpanel">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-journal-text"></i> Notas Gerais do Projeto</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="/planner/events/{{ event.id }}/notes/save" id="notesForm">
+                        <div class="mb-3">
+                            <label class="form-label">Notas e Observações</label>
+                            <textarea name="notes" id="generalNotes" class="form-control" rows="12"
+                                      placeholder="Adiciona notas gerais sobre o projeto, observações, preferências da cliente, decisões importantes, etc.">{{ event.notes if event.notes else '' }}</textarea>
+                            <small class="text-muted">Estas notas são privadas e só tu tens acesso.</small>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted" id="lastSaved">
+                                {% if event.updated_at %}
+                                Última atualização: {{ event.updated_at|format_date('%d/%m/%Y %H:%M') }}
+                                {% endif %}
+                            </small>
+                            <button type="submit" class="btn btn-planner">
+                                <i class="bi bi-save"></i> Guardar Notas
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <!-- End Notas Gerais Tab -->
+
+    </div>
+    <!-- End Tab Content -->
+</div>
+
+<!-- Create Task Modal -->
+<div class="modal fade" id="createTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Nova Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/planner/events/{{ event.id }}/tasks/create" id="createTaskForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Task Title <span class="text-danger">*</span></label>
+                        <input type="text" name="title" id="newTaskTitle" class="form-control" required
+                               placeholder="Ex: Contratar fotógrafo">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Categoria</label>
+                        <select name="category" id="newTaskCategory" class="form-select">
+                            <option value="venue">Venue & Local</option>
+                            <option value="catering">Catering</option>
+                            <option value="photography">Fotografia</option>
+                            <option value="decoration">Decoração</option>
+                            <option value="entertainment">Entretenimento</option>
+                            <option value="styling">Styling & Beleza</option>
+                            <option value="transport">Transportes</option>
+                            <option value="stationery">Papelaria</option>
+                            <option value="other">Outros</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Prioridade</label>
+                        <select name="priority" id="newTaskPriority" class="form-select">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select name="status" id="newTaskStatus" class="form-select">
+                            <option value="pending" selected>Pending</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Data Limite</label>
+                        <input type="date" name="due_date" id="newTaskDueDate" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descrição/Notas</label>
+                        <textarea name="description" id="newTaskDescription" class="form-control" rows="3"
+                                  placeholder="Notas adicionais sobre a task..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-planner">
+                        <i class="bi bi-check-circle"></i> Criar Task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Task Modal -->
+<div class="modal fade" id="editTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="" id="editTaskForm">
+                <input type="hidden" name="task_id" id="editTaskId">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Task Title <span class="text-danger">*</span></label>
+                        <input type="text" name="title" id="editTaskTitle" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select name="status" id="editTaskStatus" class="form-select">
+                            <option value="pending">Pending</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Data Limite</label>
+                        <input type="date" name="due_date" id="editTaskDueDate" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descrição/Notas</label>
+                        <textarea name="description" id="editTaskDescription" class="form-control" rows="3"
+                                  placeholder="Notas adicionais sobre a task..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-planner">
+                        <i class="bi bi-check-circle"></i> Save
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Guest Modal -->
+<div class="modal fade" id="addGuestModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-person-plus"></i> Add Guest</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/planner/events/{{ event.id }}/guests/add">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">First Name *</label>
+                            <input type="text" name="first_name" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" name="last_name" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" class="form-control">
+                            <small class="text-muted">For RSVP invitations</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone</label>
+                            <input type="tel" name="phone" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" name="category">
+                                <option value="guest">General Guest</option>
+                                <option value="vip">VIP</option>
+                                <option value="family">Family</option>
+                                <option value="friends">Friends</option>
+                                <option value="work">Work</option>
+                                <option value="bride">Bride Side</option>
+                                <option value="groom">Groom Side</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Plus Ones Allowed</label>
+                            <input type="number" name="plus_ones_allowed" class="form-control" value="0" min="0">
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Dietary Restrictions</label>
+                            <textarea class="form-control" name="dietary_restrictions" rows="2" placeholder="E.g., vegetarian, vegan, gluten-free, allergies"></textarea>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" name="notes" rows="2" placeholder="Any special notes about this guest"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-planner">
+                        <i class="bi bi-check-circle"></i> Add Guest
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Import CSV Modal -->
+<div class="modal fade" id="importCsvModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-upload"></i> Import Guests from CSV</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> <strong>CSV Format:</strong> Your file should have these columns:
+                    <ul class="mb-0 mt-2 small">
+                        <li><strong>First Name</strong> (required)</li>
+                        <li>Last Name, Email, Phone, Category, Plus Ones Allowed, Dietary Restrictions, Notes</li>
+                    </ul>
+                </div>
+
+                <form id="importCsvForm" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="csvFile" class="form-label">Select CSV File</label>
+                        <input type="file" class="form-control" id="csvFile" accept=".csv" required>
+                        <small class="text-muted">Maximum file size: 5MB</small>
+                    </div>
+
+                    <div id="importProgress" class="d-none">
+                        <div class="progress mb-3">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+                        </div>
+                        <p class="text-center text-muted">Importing guests...</p>
+                    </div>
+
+                    <div id="importResults" class="d-none">
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle"></i> <strong id="importSuccessMsg"></strong>
+                        </div>
+                        <div id="importErrors" class="alert alert-warning d-none">
+                            <i class="bi bi-exclamation-triangle"></i> <strong>Errors:</strong>
+                            <ul id="importErrorList" class="mb-0 mt-2 small"></ul>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="text-center mt-3">
+                    <a href="/planner/events/{{ event.id }}/guests/export?template=true" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-download"></i> Download Template CSV
+                    </a>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-planner" id="importCsvBtn" onclick="importGuestsFromCSV()">
+                    <i class="bi bi-upload"></i> Import
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Guests List Modal (loads via AJAX) -->
+<div class="modal fade" id="guestsListModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-people"></i> All Guests ({{ guest_stats.total }})</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="max-height: 500px; overflow-y: auto;">
+                <p class="text-muted small">Use the chat assistant to manage guests in detail, or add new guests using the "Add Guest" button.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Event Modal -->
+<div class="modal fade" id="editEventModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square"></i> Edit Event</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/planner/events/{{ event.id }}/edit" id="editEventForm">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Event Name *</label>
+                            <input type="text" name="name" class="form-control" value="{{ event.name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Event Date *</label>
+                            <input type="date" name="event_date" class="form-control"
+                                   value="{{ event.event_date }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Event Type</label>
+                            <select name="event_type" class="form-select">
+                                <option value="wedding" {% if event.event_type == 'wedding' %}selected{% endif %}>Wedding</option>
+                                <option value="birthday" {% if event.event_type == 'birthday' %}selected{% endif %}>Birthday</option>
+                                <option value="corporate" {% if event.event_type == 'corporate' %}selected{% endif %}>Corporate</option>
+                                <option value="conference" {% if event.event_type == 'conference' %}selected{% endif %}>Conference</option>
+                                <option value="party" {% if event.event_type == 'party' %}selected{% endif %}>Party</option>
+                                <option value="other" {% if event.event_type == 'other' or not event.event_type %}selected{% endif %}>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="planning" {% if event.status == 'planning' %}selected{% endif %}>📋 Planning</option>
+                                <option value="ready" {% if event.status == 'ready' %}selected{% endif %}>✅ Ready</option>
+                                <option value="in_progress" {% if event.status == 'in_progress' %}selected{% endif %}>⚡ In Progress</option>
+                                <option value="completed" {% if event.status == 'completed' %}selected{% endif %}>🎉 Completed</option>
+                                <option value="cancelled" {% if event.status == 'cancelled' %}selected{% endif %}>❌ Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Venue/Location</label>
+                            <input type="text" name="venue_name" class="form-control"
+                                   value="{{ event.venue_name if event.venue_name else '' }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="3">{{ event.description if event.description else '' }}</textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Expected Guests</label>
+                            <input type="number" name="expected_guests" class="form-control"
+                                   value="{{ event.expected_guests if event.expected_guests else '' }}"
+                                   min="1" placeholder="e.g. 200">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Budget (€)</label>
+                            <input type="number" name="budget" class="form-control"
+                                   value="{{ event.budget if event.budget else '' }}"
+                                   min="0" step="0.01" placeholder="e.g. 5000.00">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-planner">
+                        <i class="bi bi-check-circle"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Meeting Modal -->
+<div class="modal fade" id="quickMeetingModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                <h5 class="modal-title"><i class="bi bi-calendar2-event"></i> Marcar Meeting</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Título da Meeting <span class="text-danger">*</span></label>
+                    <input type="text" id="quickMeetingTitle" class="form-control" required
+                           placeholder="Ex: Reunião com fornecedor de catering">
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-7">
+                        <label class="form-label">Data <span class="text-danger">*</span></label>
+                        <input type="date" id="quickMeetingDate" class="form-control" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">Hora</label>
+                        <input type="time" id="quickMeetingTime" class="form-control" value="10:00">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Tipo de Meeting</label>
+                    <select id="quickMeetingType" class="form-select">
+                        <option value="client">Cliente</option>
+                        <option value="vendor">Fornecedor</option>
+                        <option value="internal">Interna</option>
+                        <option value="site_visit">Visita ao Local</option>
+                        <option value="other">Outro</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Notas (opcional)</label>
+                    <textarea id="quickMeetingNotes" class="form-control" rows="3"
+                              placeholder="Adicione notas sobre a meeting..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-planner" onclick="submitQuickMeeting()">
+                    <i class="bi bi-check-circle"></i> Marcar Meeting
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Meeting Modal -->
+<div class="modal fade" id="uploadMeetingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-upload"></i> Upload Meeting Notes</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="uploadMeetingForm" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-lightbulb"></i> Upload meeting notes and get AI-powered task suggestions automatically!
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Meeting Title *</label>
+                        <input type="text" name="meeting_title" class="form-control"
+                               placeholder="e.g., Initial planning meeting" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Meeting Date</label>
+                        <input type="date" name="meeting_date" class="form-control">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Upload Notes File *</label>
+                        <input type="file" name="meeting_file" class="form-control"
+                               accept=".txt,.pdf,.doc,.docx,.md" required>
+                        <small class="form-text text-muted">
+                            Supported formats: TXT, PDF, DOC, DOCX, MD
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Additional Notes</label>
+                        <textarea name="additional_notes" class="form-control" rows="3"
+                                  placeholder="Any additional context or notes..."></textarea>
+                    </div>
+
+                    <div id="uploadAlert" class="alert d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-planner">
+                        <i class="bi bi-upload"></i> Upload & Process
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Schedule Meeting Modal -->
+<div class="modal fade" id="scheduleMeetingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-calendar-plus"></i> Schedule Meeting</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="scheduleMeetingForm">
+                <div class="modal-body">
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle"></i> Schedule a meeting with your client to discuss the event details
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Meeting Title *</label>
+                            <input type="text" name="title" class="form-control"
+                                   placeholder="e.g., Venue walkthrough" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Meeting Type</label>
+                            <select name="meeting_type" class="form-select">
+                                <option value="planning">📋 Planning Session</option>
+                                <option value="review">👀 Review Meeting</option>
+                                <option value="walkthrough">🚶 Venue Walkthrough</option>
+                                <option value="vendor">🤝 Vendor Meeting</option>
+                                <option value="other">💼 Other</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Date *</label>
+                            <input type="date" name="meeting_date" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Time</label>
+                            <input type="time" name="meeting_time" class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Duration</label>
+                            <select name="duration" class="form-select">
+                                <option value="30">30 minutes</option>
+                                <option value="60" selected>1 hour</option>
+                                <option value="90">1.5 hours</option>
+                                <option value="120">2 hours</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Location</label>
+                            <input type="text" name="location" class="form-control"
+                                   placeholder="Office, Zoom, etc.">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Agenda / Notes</label>
+                            <textarea name="agenda" class="form-control" rows="4"
+                                      placeholder="What do you want to discuss in this meeting?"></textarea>
+                        </div>
+                    </div>
+
+                    <div id="scheduleAlert" class="alert d-none mt-3"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-planner">
+                        <i class="bi bi-calendar-check"></i> Schedule Meeting
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Add loading state to quick action buttons
+document.querySelectorAll('[onclick^="openChatWithPrompt"]').forEach(btn => {
+    const originalOnclick = btn.getAttribute('onclick');
+    btn.removeAttribute('onclick');
+
+    btn.addEventListener('click', function() {
+        // Add loading state
+        this.classList.add('btn-loading');
+        this.disabled = true;
+
+        // Execute original onclick after brief delay
+        setTimeout(() => {
+            eval(originalOnclick);
+
+            // Remove loading state after chat opens
+            setTimeout(() => {
+                this.classList.remove('btn-loading');
+                this.disabled = false;
+            }, 500);
+        }, 100);
+    });
+});
+
+// Create Telegram Group for Vendor Collaboration
+async function createTelegramGroup(eventId, vendorId, vendorName) {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Creating...';
+
+    try {
+        const response = await fetch(`/planner/events/${eventId}/vendors/${vendorId}/create-telegram-group`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            // Show invite link
+            const inviteLink = data.invite_link;
+            showToast(`Grupo Telegram criado! Link: ${inviteLink}`, 'success');
+
+            // Update button to show link
+            btn.outerHTML = `<a href="${inviteLink}" target="_blank" class="btn btn-sm btn-success">
+                <i class="bi bi-telegram"></i> Join Group
+            </a>`;
+        } else {
+            showToast(data.error || 'Erro ao criar grupo', 'error');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-telegram"></i> Create Group';
+        }
+    } catch (error) {
+        showToast('Erro ao criar grupo Telegram', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-telegram"></i> Create Group';
+    }
+}
+
+// Edit Task Function
+function editTask(taskId, title, status, dueDate = '', description = '') {
+    document.getElementById('editTaskId').value = taskId;
+    document.getElementById('editTaskTitle').value = title;
+    document.getElementById('editTaskStatus').value = status;
+    document.getElementById('editTaskDueDate').value = dueDate || '';
+    document.getElementById('editTaskDescription').value = description || '';
+    document.getElementById('editTaskForm').action = `/planner/tasks/${taskId}/edit`;
+
+    const modal = new bootstrap.Modal(document.getElementById('editTaskModal'));
+    modal.show();
+}
+
+// Create task form submission
+document.getElementById('createTaskForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const form = this;
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    // Get form data
+    const formData = new FormData(form);
+
+    // Disable button
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> A criar...';
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (response.ok) {
+            // Success - reload page
+            showToast('Task criada com sucesso!', 'success');
+            setTimeout(() => window.location.reload(), 500);
+        } else {
+            const error = await response.json();
+            showToast('Erro ao criar task: ' + (error.detail || 'Erro desconhecido'), 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Criar Task';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Erro ao criar task', 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Criar Task';
+    }
+});
+
+// Edit task form submission
+document.getElementById('editTaskForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const form = this;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const taskId = document.getElementById('editTaskId').value;
+
+    // Get form data
+    const formData = new FormData(form);
+
+    // Disable button
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> A guardar...';
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (response.ok) {
+            // Success - reload page
+            window.location.reload();
+        } else {
+            const error = await response.json();
+            showToast('Erro ao guardar: ' + (error.detail || 'Erro desconhecido'), 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Save';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Erro ao guardar task', 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Save';
+    }
+});
+
+// Edit event form validation and loading
+document.getElementById('editEventForm').addEventListener('submit', function(e) {
+    const form = this;
+    const nameInput = form.querySelector('input[name="name"]');
+    const dateInput = form.querySelector('input[name="event_date"]');
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    // Validate name
+    if (!nameInput.value.trim()) {
+        e.preventDefault();
+        showToast('Por favor preenche o nome do evento', 'warning');
+        nameInput.focus();
+        return;
+    }
+
+    // Validate date
+    if (!dateInput.value) {
+        e.preventDefault();
+        showToast('Por favor escolhe uma data para o evento', 'warning');
+        dateInput.focus();
+        return;
+    }
+
+    // Add loading state
+    submitBtn.classList.add('btn-loading');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span style="opacity: 0;">Saving...</span>';
+});
+
+// ============================================================================
+// GUEST MANAGEMENT
+// ============================================================================
+
+let allGuests = [];
+
+// Load guest list on page load and when Guests tab is clicked
+document.addEventListener('DOMContentLoaded', function() {
+    // Load guests when switching to Guests tab
+    const guestsTab = document.getElementById('guests-tab');
+    if (guestsTab) {
+        guestsTab.addEventListener('shown.bs.tab', function() {
+            loadGuestList();
+        });
+    }
+});
+
+// Load guest list from API
+async function loadGuestList() {
+    const eventId = {{ event.id }};
+    const tbody = document.getElementById('guestsTableBody');
+
+    try {
+        const response = await fetch(`/planner/events/${eventId}/guests`);
+        const data = await response.json();
+
+        allGuests = data.guests;
+        renderGuestTable(allGuests);
+        renderGuestAnalytics(allGuests);
+    } catch (error) {
+        console.error('Error loading guests:', error);
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger">Error loading guests. Please try again.</td></tr>`;
+    }
+}
+
+// Render guest table
+function renderGuestTable(guests) {
+    const tbody = document.getElementById('guestsTableBody');
+
+    if (guests.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="9" class="text-center text-muted py-4">
+                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                    <p class="mt-2">No guests yet. Click "Add Guest" to invite people!</p>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = guests.map(guest => `
+        <tr data-guest-id="${guest.id}" data-category="${guest.category}" data-status="${guest.rsvp_status}">
+            <td>
+                <strong>${guest.first_name} ${guest.last_name}</strong>
+            </td>
+            <td>${guest.email || '-'}</td>
+            <td>${guest.phone || '-'}</td>
+            <td>
+                <span class="badge bg-secondary">${guest.category}</span>
+            </td>
+            <td>
+                <span class="badge
+                    ${guest.rsvp_status === 'confirmed' ? 'bg-success' :
+                      guest.rsvp_status === 'declined' ? 'bg-danger' : 'bg-warning'}">
+                    ${guest.rsvp_status}
+                </span>
+            </td>
+            <td>${guest.plus_ones_allowed > 0 ? `${guest.plus_ones_confirmed}/${guest.plus_ones_allowed}` : '-'}</td>
+            <td>
+                ${guest.dietary_restrictions ?
+                  `<span class="badge bg-info" title="${guest.dietary_restrictions}">
+                    <i class="bi bi-info-circle"></i> Yes
+                  </span>` : '-'}
+            </td>
+            <td>
+                <button class="btn btn-sm ${guest.checked_in ? 'btn-success' : 'btn-outline-secondary'}"
+                        onclick="toggleCheckIn(${guest.id}, ${guest.checked_in || false})"
+                        title="${guest.checked_in ? 'Checked in' : 'Check in'}">
+                    <i class="bi ${guest.checked_in ? 'bi-check-circle-fill' : 'bi-circle'}"></i>
+                    ${guest.checked_in ? 'In' : 'Out'}
+                </button>
+            </td>
+            <td>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary" onclick="editGuest(${guest.id})" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <a href="/planner/rsvp/${guest.rsvp_token}" target="_blank" class="btn btn-outline-info" title="View RSVP Page">
+                        <i class="bi bi-link-45deg"></i>
+                    </a>
+                    <button class="btn btn-outline-danger" onclick="deleteGuest(${guest.id})" title="Delete">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+// Render guest analytics
+function renderGuestAnalytics(guests) {
+    const analyticsDiv = document.getElementById('guestAnalytics');
+
+    if (guests.length === 0) {
+        analyticsDiv.innerHTML = '<div class="col-12 text-center text-muted">No guests to analyze yet.</div>';
+        return;
+    }
+
+    // Calculate stats
+    const totalGuests = guests.length;
+    const checkedIn = guests.filter(g => g.checked_in).length;
+    const confirmed = guests.filter(g => g.rsvp_status === 'confirmed').length;
+    const withDietary = guests.filter(g => g.dietary_restrictions && g.dietary_restrictions.trim()).length;
+    const plusOnesAllowed = guests.reduce((sum, g) => sum + (g.plus_ones_allowed || 0), 0);
+    const plusOnesConfirmed = guests.reduce((sum, g) => sum + (g.plus_ones_confirmed || 0), 0);
+
+    // Category breakdown
+    const categoryCount = {};
+    guests.forEach(g => {
+        const cat = g.category || 'guest';
+        categoryCount[cat] = (categoryCount[cat] || 0) + 1;
+    });
+
+    const categoryLabels = {
+        'vip': 'VIP',
+        'family': 'Family',
+        'friends': 'Friends',
+        'work': 'Work',
+        'bride': 'Bride Side',
+        'groom': 'Groom Side',
+        'guest': 'General'
+    };
+
+    analyticsDiv.innerHTML = `
+        <!-- Check-in Stats -->
+        <div class="col-md-3">
+            <div class="card border-primary">
+                <div class="card-body text-center">
+                    <i class="bi bi-check-circle text-primary" style="font-size: 2rem;"></i>
+                    <h6 class="mt-2 text-muted">Check-in Rate</h6>
+                    <h4 class="mb-0">${checkedIn}/${confirmed}</h4>
+                    <small class="text-muted">${confirmed > 0 ? Math.round(checkedIn/confirmed*100) : 0}% of confirmed</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dietary Restrictions -->
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <i class="bi bi-egg-fried text-warning" style="font-size: 2rem;"></i>
+                    <h6 class="mt-2 text-muted">Dietary Needs</h6>
+                    <h4 class="mb-0">${withDietary}</h4>
+                    <small class="text-muted">${Math.round(withDietary/totalGuests*100)}% of guests</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plus Ones -->
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <i class="bi bi-people text-info" style="font-size: 2rem;"></i>
+                    <h6 class="mt-2 text-muted">Plus Ones</h6>
+                    <h4 class="mb-0">${plusOnesConfirmed}/${plusOnesAllowed}</h4>
+                    <small class="text-muted">${plusOnesAllowed > 0 ? Math.round(plusOnesConfirmed/plusOnesAllowed*100) : 0}% confirmed</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div class="col-md-3">
+            <div class="card border-secondary">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2"><i class="bi bi-tags"></i> By Category</h6>
+                    <ul class="list-unstyled mb-0 small">
+                        ${Object.entries(categoryCount)
+                            .sort((a, b) => b[1] - a[1])
+                            .slice(0, 5)
+                            .map(([cat, count]) => `
+                                <li class="d-flex justify-content-between">
+                                    <span>${categoryLabels[cat] || cat}</span>
+                                    <strong>${count}</strong>
+                                </li>
+                            `).join('')}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Filter guests
+function filterGuests() {
+    const category = document.getElementById('filterCategory').value.toLowerCase();
+    const status = document.getElementById('filterStatus').value.toLowerCase();
+    const search = document.getElementById('searchGuests').value.toLowerCase();
+
+    const filtered = allGuests.filter(guest => {
+        const matchCategory = !category || guest.category.toLowerCase() === category;
+        const matchStatus = !status || guest.rsvp_status.toLowerCase() === status;
+        const matchSearch = !search ||
+            guest.first_name.toLowerCase().includes(search) ||
+            (guest.last_name && guest.last_name.toLowerCase().includes(search)) ||
+            (guest.email && guest.email.toLowerCase().includes(search));
+
+        return matchCategory && matchStatus && matchSearch;
+    });
+
+    renderGuestTable(filtered);
+}
+
+// Edit guest - create modal dynamically
+function editGuest(guestId) {
+    const guest = allGuests.find(g => g.id === guestId);
+    if (!guest) return;
+
+    // Create edit modal
+    const modalHtml = `
+        <div class="modal fade" id="editGuestModal${guestId}" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Guest</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form method="POST" action="/planner/events/{{ event.id }}/guests/edit/${guestId}">
+                        <div class="modal-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">First Name *</label>
+                                    <input type="text" class="form-control" name="first_name" value="${guest.first_name}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Last Name</label>
+                                    <input type="text" class="form-control" name="last_name" value="${guest.last_name}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" class="form-control" name="email" value="${guest.email}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone</label>
+                                    <input type="tel" class="form-control" name="phone" value="${guest.phone}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Category</label>
+                                    <select class="form-select" name="category">
+                                        <option value="guest" ${guest.category === 'guest' ? 'selected' : ''}>Guest</option>
+                                        <option value="vip" ${guest.category === 'vip' ? 'selected' : ''}>VIP</option>
+                                        <option value="family" ${guest.category === 'family' ? 'selected' : ''}>Family</option>
+                                        <option value="friends" ${guest.category === 'friends' ? 'selected' : ''}>Friends</option>
+                                        <option value="work" ${guest.category === 'work' ? 'selected' : ''}>Work</option>
+                                        <option value="bride" ${guest.category === 'bride' ? 'selected' : ''}>Bride Side</option>
+                                        <option value="groom" ${guest.category === 'groom' ? 'selected' : ''}>Groom Side</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">RSVP Status</label>
+                                    <select class="form-select" name="rsvp_status">
+                                        <option value="pending" ${guest.rsvp_status === 'pending' ? 'selected' : ''}>Pending</option>
+                                        <option value="confirmed" ${guest.rsvp_status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
+                                        <option value="declined" ${guest.rsvp_status === 'declined' ? 'selected' : ''}>Declined</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label">Plus Ones Allowed</label>
+                                    <input type="number" class="form-control" name="plus_ones_allowed" value="${guest.plus_ones_allowed}" min="0">
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label">Dietary Restrictions</label>
+                                    <textarea class="form-control" name="dietary_restrictions" rows="2">${guest.dietary_restrictions}</textarea>
+                                    <small class="text-muted">E.g., vegetarian, vegan, gluten-free, allergies</small>
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label">Notes</label>
+                                    <textarea class="form-control" name="notes" rows="2">${guest.notes || ''}</textarea>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // Add modal to body
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    const modal = new bootstrap.Modal(document.getElementById(`editGuestModal${guestId}`));
+    modal.show();
+
+    // Remove modal from DOM after it's hidden
+    document.getElementById(`editGuestModal${guestId}`).addEventListener('hidden.bs.modal', function() {
+        this.remove();
+    });
+}
+
+// Delete guest
+async function deleteGuest(guestId) {
+    const guest = allGuests.find(g => g.id === guestId);
+    if (!guest) return;
+
+    if (!confirm(`Delete ${guest.first_name} ${guest.last_name}? This cannot be undone.`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/planner/events/{{ event.id }}/guests/delete/${guestId}`, {
+            method: 'POST'
+        });
+
+        if (response.ok) {
+            showToast('Guest deleted successfully', 'success');
+            loadGuestList(); // Reload list
+        } else {
+            showToast('Error deleting guest', 'error');
+        }
+    } catch (error) {
+        console.error('Error deleting guest:', error);
+        showToast('Error deleting guest', 'error');
+    }
+}
+
+// Send RSVP invites
+async function sendRSVPInvites() {
+    if (!confirm('Send RSVP invitations to all pending guests with email addresses?')) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/planner/events/{{ event.id }}/guests/send-invites`, {
+            method: 'POST'
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            showToast(`${data.message}`, 'info');
+        } else {
+            showToast('Error sending invites', 'error');
+        }
+    } catch (error) {
+        console.error('Error sending invites:', error);
+        showToast('Error sending invites', 'error');
+    }
+}
+
+// Import guests from CSV
+async function importGuestsFromCSV() {
+    const fileInput = document.getElementById('csvFile');
+    const file = fileInput.files[0];
+
+    if (!file) {
+        showToast('Please select a CSV file', 'warning');
+        return;
+    }
+
+    // Show progress
+    document.getElementById('importProgress').classList.remove('d-none');
+    document.getElementById('importResults').classList.add('d-none');
+    document.getElementById('importCsvBtn').disabled = true;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const response = await fetch(`/planner/events/{{ event.id }}/guests/import`, {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        // Hide progress
+        document.getElementById('importProgress').classList.add('d-none');
+        document.getElementById('importCsvBtn').disabled = false;
+
+        if (data.success) {
+            // Show results
+            document.getElementById('importSuccessMsg').textContent = data.message;
+            document.getElementById('importResults').classList.remove('d-none');
+
+            // Show errors if any
+            if (data.errors && data.errors.length > 0) {
+                const errorList = document.getElementById('importErrorList');
+                errorList.innerHTML = data.errors.map(err => `<li>${err}</li>`).join('');
+                document.getElementById('importErrors').classList.remove('d-none');
+            } else {
+                document.getElementById('importErrors').classList.add('d-none');
+            }
+
+            showToast(`Successfully imported ${data.imported} guests`, 'success');
+
+            // Reload guest list after 2 seconds
+            setTimeout(() => {
+                loadGuestList();
+                bootstrap.Modal.getInstance(document.getElementById('importCsvModal')).hide();
+                // Reset form
+                fileInput.value = '';
+                document.getElementById('importResults').classList.add('d-none');
+            }, 2000);
+        } else {
+            showToast(data.error || 'Import failed', 'error');
+        }
+    } catch (error) {
+        console.error('Error importing CSV:', error);
+        document.getElementById('importProgress').classList.add('d-none');
+        document.getElementById('importCsvBtn').disabled = false;
+        showToast('Error importing CSV file', 'error');
+    }
+}
+
+// Toggle check-in status
+async function toggleCheckIn(guestId, currentStatus) {
+    try {
+        const response = await fetch(`/planner/events/{{ event.id }}/guests/check-in/${guestId}`, {
+            method: 'POST'
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            showToast(`Guest ${data.checked_in ? 'checked in' : 'checked out'}`, 'success');
+            loadGuestList(); // Reload to update button
+        } else {
+            showToast('Error updating check-in status', 'error');
+        }
+    } catch (error) {
+        console.error('Error toggling check-in:', error);
+        showToast('Error updating check-in status', 'error');
+    }
+}
+
+// ============================================================================
+// MEETINGS FUNCTIONALITY
+// ============================================================================
+
+// Meetings have been moved to calendar page
+
+// Main meeting loader with timeline visualization
+async function loadMeetingsTimeline(eventId) {
+    const container = document.getElementById('meetingsContainer');
+
+    try {
+        const response = await fetch(`/planner/api/meetings?event_id=${eventId}`);
+        const data = await response.json();
+
+        if (!data.success) {
+            throw new Error(data.error || 'Failed to load meetings');
+        }
+
+        const meetings = data.meetings;
+        document.getElementById('meetingsBadge').textContent = meetings.length;
+
+        if (meetings.length === 0) {
+            container.innerHTML = `
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> <strong>Quick Tip:</strong> Upload meeting notes to get AI-powered task suggestions!
+                </div>
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-journal-text" style="font-size: 4rem; color: var(--planner-primary); opacity: 0.3;"></i>
+                        <h5 class="mt-3">No meeting notes yet</h5>
+                        <p class="text-muted mb-4">Upload meeting notes or schedule a new meeting with your client</p>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <button class="btn btn-planner" onclick="openMeetingUpload()">
+                                <i class="bi bi-upload"></i> Upload Meeting
+                            </button>
+                            <button class="btn btn-outline-planner" onclick="openScheduleMeeting()">
+                                <i class="bi bi-calendar-plus"></i> Schedule Meeting
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return true;
+        }
+
+        let html = `
+            <div class="alert alert-success mb-4">
+                <i class="bi bi-check-circle"></i> <strong>${meetings.length}</strong> meeting${meetings.length > 1 ? 's' : ''} for this event
+            </div>
+            <div class="row g-4">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header bg-white"><h5 class="mb-0"><i class="bi bi-clock-history"></i> Timeline</h5></div>
+                        <div class="card-body"><div class="timeline">`;
+
+        meetings.forEach((m, i) => {
+            const statusBadge = m.processed ?
+                '<span class="badge bg-success"><i class="bi bi-check"></i> Processed</span>' :
+                '<span class="badge bg-warning"><i class="bi bi-clock"></i> Pending</span>';
+
+            const icons = {client: 'bi-person', vendor: 'bi-shop', internal: 'bi-people', site_visit: 'bi-geo-alt', planning: 'bi-calendar-check'};
+            const icon = icons[m.meeting_type] || 'bi-journal-text';
+
+            html += `
+                <div class="d-flex mb-4 pb-4 ${i < meetings.length - 1 ? 'border-bottom' : ''}">
+                    <div class="me-3">
+                        <div class="rounded-circle text-white d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: var(--planner-primary);">
+                            <i class="bi ${icon}"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between mb-2">
+                            <div><h6 class="mb-1">${m.title}</h6><small class="text-muted">${m.meeting_date || 'No date'}</small></div>
+                            ${statusBadge}
+                        </div>
+                        ${m.ai_summary ? `<p class="text-muted small mb-2">${m.ai_summary}</p>` : ''}
+                        <div class="d-flex gap-3 small mb-2">
+                            <span><i class="bi bi-lightbulb text-warning"></i> ${m.task_proposals_count} proposals</span>
+                            <span><i class="bi bi-check-circle text-success"></i> ${m.approved_proposals_count} approved</span>
+                        </div>
+                        <a href="/planner/meetings/${m.id}/detail" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> Details</a>
+                    </div>
+                </div>
+            `;
+        });
+
+        const totalProposals = meetings.reduce((s, m) => s + m.task_proposals_count, 0);
+        const totalApproved = meetings.reduce((s, m) => s + m.approved_proposals_count, 0);
+
+        html += `</div></div></div></div>
+                <div class="col-md-4">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h6 class="text-muted mb-3">Stats</h6>
+                            <div class="d-flex justify-content-between mb-2"><span>Meetings</span><strong>${meetings.length}</strong></div>
+                            <div class="d-flex justify-content-between mb-2"><span>Processed</span><strong>${meetings.filter(m => m.processed).length}</strong></div>
+                            <div class="d-flex justify-content-between mb-2"><span>Proposals</span><strong>${totalProposals}</strong></div>
+                            <div class="d-flex justify-content-between"><span>Tasks Created</span><strong class="text-success">${totalApproved}</strong></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <button class="btn btn-planner w-100" onclick="openMeetingUpload()">
+                                        <i class="bi bi-upload"></i> Upload
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button class="btn btn-outline-planner w-100" onclick="openScheduleMeeting()">
+                                        <i class="bi bi-calendar-plus"></i> Schedule
+                                    </button>
+                                </div>
+                            </div>
+                            <a href="/planner/meetings" class="btn btn-outline-secondary w-100"><i class="bi bi-list"></i> View All</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        container.innerHTML = html;
+        return true;
+
+    } catch (error) {
+        console.error('Error:', error);
+        container.innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> Error: ${error.message}</div>`;
+        return false;
+    }
+}
+
+function openMeetingUpload() {
+    // Open upload meeting modal
+    const modal = new bootstrap.Modal(document.getElementById('uploadMeetingModal'));
+    modal.show();
+}
+
+function openScheduleMeeting() {
+    // Open schedule meeting modal
+    const modal = new bootstrap.Modal(document.getElementById('scheduleMeetingModal'));
+    modal.show();
+}
+
+// Render mini calendar with occupied dates
+function renderMiniCalendar() {
+    const container = document.getElementById('miniCalendar');
+    if (!container) return;
+
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+
+    // Get event date and meetings/vendors dates
+    const eventDate = '{{ event.event_date }}';
+    const occupiedDates = {
+        meetings: [], // Will be filled by loadOverviewMeetingsWidget
+        vendors: [],  // Will be filled from API
+        event: eventDate ? [eventDate] : []
+    };
+
+    // Month names
+    const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                        'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+    // Get first and last day of month
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay(); // 0 = Sunday
+
+    // Build calendar HTML
+    let html = `
+        <div class="text-center mb-2">
+            <strong>${monthNames[month]} ${year}</strong>
+        </div>
+        <table class="table table-sm table-borderless mb-0" style="font-size: 0.75rem;">
+            <thead>
+                <tr class="text-center">
+                    <th style="width: 14%; padding: 2px;">D</th>
+                    <th style="width: 14%; padding: 2px;">S</th>
+                    <th style="width: 14%; padding: 2px;">T</th>
+                    <th style="width: 14%; padding: 2px;">Q</th>
+                    <th style="width: 14%; padding: 2px;">Q</th>
+                    <th style="width: 14%; padding: 2px;">S</th>
+                    <th style="width: 14%; padding: 2px;">S</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+
+    let dayCounter = 1;
+    let rowsNeeded = Math.ceil((daysInMonth + startingDayOfWeek) / 7);
+
+    for (let row = 0; row < rowsNeeded; row++) {
+        html += '<tr class="text-center">';
+
+        for (let col = 0; col < 7; col++) {
+            const cellIndex = row * 7 + col;
+
+            if (cellIndex < startingDayOfWeek || dayCounter > daysInMonth) {
+                html += '<td style="padding: 4px;"></td>';
+            } else {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayCounter).padStart(2, '0')}`;
+                const isToday = dayCounter === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+
+                // Check if date is occupied
+                let bgColor = '';
+                let textColor = 'inherit';
+                if (occupiedDates.event.includes(dateStr)) {
+                    bgColor = '#10b981'; // Green for event
+                    textColor = 'white';
+                } else if (occupiedDates.meetings.includes(dateStr)) {
+                    bgColor = '#3b82f6'; // Blue for meetings
+                    textColor = 'white';
+                } else if (occupiedDates.vendors.includes(dateStr)) {
+                    bgColor = '#f59e0b'; // Orange for vendors
+                    textColor = 'white';
+                }
+
+                const todayBorder = isToday ? 'border: 2px solid #6366f1;' : '';
+                const style = `padding: 4px; ${bgColor ? `background: ${bgColor}; color: ${textColor};` : ''} ${todayBorder} border-radius: 4px; cursor: pointer;`;
+                const onclick = `onclick="openQuickMeetingModal('${dateStr}')"`;
+
+                html += `<td style="${style}" ${onclick} title="Clique para marcar meeting"><small>${dayCounter}</small></td>`;
+                dayCounter++;
+            }
+        }
+
+        html += '</tr>';
+    }
+
+    html += `
+            </tbody>
+        </table>
+    `;
+
+    container.innerHTML = html;
+}
+
+// Load meetings widget on overview tab
+async function loadOverviewMeetingsWidget() {
+    const widget = document.getElementById('overviewMeetingsWidget');
+    const eventId = {{ event.id }};
+
+    try {
+        const response = await fetch(`/planner/api/meetings?event_id=${eventId}`);
+        const data = await response.json();
+
+        if (!data.success) throw new Error(data.error);
+
+        const meetings = data.meetings.slice(0, 3); // Show only last 3
+
+        if (meetings.length === 0) {
+            widget.innerHTML = `
+                <div class="text-center py-3">
+                    <p class="text-muted mb-3">No meetings yet</p>
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button class="btn btn-sm btn-planner" onclick="openMeetingUpload()">
+                            <i class="bi bi-upload"></i> Upload
+                        </button>
+                        <button class="btn btn-sm btn-outline-planner" onclick="openScheduleMeeting()">
+                            <i class="bi bi-calendar-plus"></i> Schedule
+                        </button>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '<div class="list-group list-group-flush">';
+        meetings.forEach(m => {
+            const badge = m.processed ?
+                '<span class="badge bg-success"><i class="bi bi-check"></i></span>' :
+                '<span class="badge bg-warning"><i class="bi bi-clock"></i></span>';
+
+            html += `
+                <div class="list-group-item d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1">${m.title}</h6>
+                            ${badge}
+                        </div>
+                        <small class="text-muted">${m.meeting_date || 'No date'} | ${m.task_proposals_count} proposals, ${m.approved_proposals_count} approved</small>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+
+        if (data.count > 3) {
+            html += `<div class="text-center mt-2"><small class="text-muted">+${data.count - 3} more meetings</small></div>`;
+        }
+
+        widget.innerHTML = html;
+
+    } catch (error) {
+        console.error('Error loading meetings widget:', error);
+        widget.innerHTML = '<p class="text-muted small text-center">Error loading meetings</p>';
+    }
+}
+
+// Load chart on page load
+document.addEventListener('DOMContentLoaded', function() {
+    renderTasksProgressChart();
+    renderMiniCalendar(); // Render mini calendar with occupied dates
+    loadOverviewMeetingsWidget(); // Load meetings in right column
+});
+
+// Open Quick Meeting Modal and pre-fill date
+function openQuickMeetingModal(dateStr) {
+    // Pre-fill the date
+    document.getElementById('quickMeetingDate').value = dateStr;
+
+    // Clear other fields
+    document.getElementById('quickMeetingTitle').value = '';
+    document.getElementById('quickMeetingTime').value = '10:00';
+    document.getElementById('quickMeetingType').value = 'client';
+    document.getElementById('quickMeetingNotes').value = '';
+
+    // Open modal
+    const modal = new bootstrap.Modal(document.getElementById('quickMeetingModal'));
+    modal.show();
+
+    // Auto-focus on title field after modal opens
+    setTimeout(() => {
+        document.getElementById('quickMeetingTitle').focus();
+    }, 500);
+}
+
+// Submit Quick Meeting
+async function submitQuickMeeting() {
+    const eventId = {{ event.id }};
+    const title = document.getElementById('quickMeetingTitle').value.trim();
+    const date = document.getElementById('quickMeetingDate').value;
+    const time = document.getElementById('quickMeetingTime').value;
+    const type = document.getElementById('quickMeetingType').value;
+    const notes = document.getElementById('quickMeetingNotes').value.trim();
+
+    // Validation
+    if (!title) {
+        alert('Por favor, insira um título para a meeting.');
+        return;
+    }
+
+    if (!date) {
+        alert('Por favor, selecione uma data.');
+        return;
+    }
+
+    // Show loading state
+    const submitBtn = event.target;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> A marcar...';
+
+    try {
+        // Call the meeting process API
+        const response = await fetch('/planner/meetings/process', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                event_id: eventId,
+                title: title,
+                meeting_date: date,
+                meeting_type: type,
+                raw_notes: notes || `Meeting marcada via mini calendário.\nData: ${date}\nHora: ${time}`
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success || response.ok) {
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('quickMeetingModal'));
+            modal.hide();
+
+            // Show success toast (if available)
+            if (typeof showToast === 'function') {
+                showToast('✅ Meeting marcada com sucesso!', 'success');
+            } else {
+                alert('Meeting marcada com sucesso!');
+            }
+
+            // Refresh mini calendar to show new meeting
+            renderMiniCalendar();
+
+            // Refresh meetings widget
+            loadOverviewMeetingsWidget();
+
+            // If there's a main calendar on the page, refresh it too
+            if (typeof calendar !== 'undefined' && calendar.refetchEvents) {
+                calendar.refetchEvents();
+            }
+        } else {
+            throw new Error(data.error || 'Erro ao marcar meeting');
+        }
+
+    } catch (error) {
+        console.error('Error creating meeting:', error);
+        alert('Erro ao marcar meeting: ' + error.message);
+
+        // Restore button
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Marcar Meeting';
+    }
+}
+
+// Copy share link to clipboard
+function copyShareLink() {
+    const input = document.getElementById('shareLink');
+    input.select();
+    input.setSelectionRange(0, 99999); // For mobile
+
+    navigator.clipboard.writeText(input.value).then(() => {
+        showToast('Link copiado! Podes enviar à cliente agora.', 'success');
+    }).catch(err => {
+        // Fallback
+        document.execCommand('copy');
+        showToast('Link copiado!', 'success');
+    });
+}
+
+// Save general notes
+document.getElementById('notesForm')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const form = this;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const textarea = document.getElementById('generalNotes');
+
+    // Disable button
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> A guardar...';
+
+    try {
+        const formData = new FormData(form);
+
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            showToast('Notas guardadas com sucesso!', 'success');
+
+            // Update last saved time
+            if (data.updated_at) {
+                document.getElementById('lastSaved').textContent =
+                    `Última atualização: ${data.updated_at}`;
+            }
+        } else {
+            const error = await response.json();
+            showToast('Erro ao guardar notas: ' + (error.detail || 'Erro desconhecido'), 'error');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Erro ao guardar notas', 'error');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="bi bi-save"></i> Guardar Notas';
+    }
+});
+
+// Upload Meeting Form Handler
+document.getElementById('uploadMeetingForm')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const form = this;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const alertDiv = document.getElementById('uploadAlert');
+    const originalBtnText = submitBtn.innerHTML;
+
+    // Disable button and show loading
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> A processar...';
+    alertDiv.classList.add('d-none');
+
+    try {
+        const formData = new FormData(form);
+
+        // TODO: Replace with actual API endpoint when ready
+        // For now, redirect to calendar to upload there
+        showToast('Upload de meeting ainda em desenvolvimento. A redirecionar para calendário...', 'info');
+        setTimeout(() => {
+            window.location.href = '/planner/calendar';
+        }, 1500);
+
+        /* Future implementation:
+        const response = await fetch(`/planner/events/{{ event.id }}/meetings/upload`, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            alertDiv.className = 'alert alert-success';
+            alertDiv.textContent = 'Meeting uploaded successfully! Processing notes...';
+            alertDiv.classList.remove('d-none');
+
+            form.reset();
+            setTimeout(() => {
+                bootstrap.Modal.getInstance(document.getElementById('uploadMeetingModal')).hide();
+                loadMeetings(); // Refresh meetings list
+            }, 2000);
+        } else {
+            throw new Error('Upload failed');
+        }
+        */
+    } catch (error) {
+        console.error('Error:', error);
+        alertDiv.className = 'alert alert-danger';
+        alertDiv.textContent = 'Erro ao fazer upload. Tenta novamente.';
+        alertDiv.classList.remove('d-none');
+
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
+    }
+});
+
+// Schedule Meeting Form Handler
+document.getElementById('scheduleMeetingForm')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const form = this;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const alertDiv = document.getElementById('scheduleAlert');
+    const originalBtnText = submitBtn.innerHTML;
+
+    // Disable button and show loading
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> A agendar...';
+    alertDiv.classList.add('d-none');
+
+    try {
+        const formData = new FormData(form);
+
+        // TODO: Replace with actual API endpoint when ready
+        // For now, redirect to calendar to schedule there
+        showToast('Agendamento de meeting ainda em desenvolvimento. A redirecionar para calendário...', 'info');
+        setTimeout(() => {
+            window.location.href = '/planner/calendar';
+        }, 1500);
+
+        /* Future implementation:
+        const response = await fetch(`/planner/events/{{ event.id }}/meetings/schedule`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(Object.fromEntries(formData))
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            alertDiv.className = 'alert alert-success';
+            alertDiv.textContent = 'Meeting scheduled successfully!';
+            alertDiv.classList.remove('d-none');
+
+            form.reset();
+            setTimeout(() => {
+                bootstrap.Modal.getInstance(document.getElementById('scheduleMeetingModal')).hide();
+                loadMeetings(); // Refresh meetings list
+            }, 2000);
+        } else {
+            throw new Error('Scheduling failed');
+        }
+        */
+    } catch (error) {
+        console.error('Error:', error);
+        alertDiv.className = 'alert alert-danger';
+        alertDiv.textContent = 'Erro ao agendar. Tenta novamente.';
+        alertDiv.classList.remove('d-none');
+
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
+    }
+});
+
+// Render tasks progress chart
+function renderTasksProgressChart() {
+    const canvas = document.getElementById('tasksProgressChart');
+    if (!canvas) return;
+
+    const completed = {{ task_stats.completed }};
+    const pending = {{ task_stats.pending }};
+    const inProgress = {{ tasks|selectattr('status', 'equalto', 'in_progress')|list|length }};
+
+    new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+            labels: ['Completadas', 'Em Progresso', 'Pendentes'],
+            datasets: [{
+                data: [completed, inProgress, pending],
+                backgroundColor: [
+                    '#28a745',  // green for completed
+                    '#007bff',  // blue for in progress
+                    '#ffc107'   // yellow for pending
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        font: { size: 12 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.parsed || 0;
+                            const total = completed + inProgress + pending;
+                            const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                            return `${label}: ${value} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Revert project back to lead
+async function revertToLead(eventId, leadId) {
+    if (!confirm('⚠️ Reverter este projeto para lead?\n\nIsso vai:\n- Remover a ligação evento→lead\n- Permitir reconverter com o formulário extenso\n- Manter o evento (não será apagado)\n\nTens a certeza?')) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/planner/api/leads/${leadId}/revert`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ event_id: eventId })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            alert('✅ Projeto revertido para lead com sucesso!\n\nPodes agora ir à página da lead e converter novamente com o formulário extenso.');
+            // Redirect to lead page
+            window.location.href = `/planner/leads/${leadId}`;
+        } else {
+            alert(`❌ Erro ao reverter: ${data.error || 'Erro desconhecido'}`);
+        }
+    } catch (error) {
+        console.error('Error reverting to lead:', error);
+        alert('❌ Erro ao reverter para lead. Verifica a consola.');
+    }
+}
+</script>
+{% endblock %}

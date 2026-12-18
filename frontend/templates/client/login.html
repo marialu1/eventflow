@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Portal - Login</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="/static/css/custom.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 3rem;
+            max-width: 450px;
+            width: 100%;
+        }
+
+        .login-icon {
+            font-size: 3rem;
+            color: #10b981;
+            margin-bottom: 1rem;
+        }
+
+        .btn-client {
+            background-color: #10b981;
+            border-color: #10b981;
+            color: white;
+            padding: 12px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+        }
+
+        .btn-client:hover {
+            background-color: #059669;
+            border-color: #059669;
+            color: white;
+        }
+
+        .form-control:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 0.2rem rgba(16, 185, 129, 0.25);
+        }
+
+        .form-control {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px; /* Prevent iOS zoom */
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="text-center">
+            <i class="bi bi-calendar-heart login-icon"></i>
+            <h2 class="mb-1">Client Portal</h2>
+            <p class="text-muted mb-4">View your event progress</p>
+        </div>
+
+        <form action="/client/login" method="POST">
+            <div class="mb-3">
+                <label for="email" class="form-label">Email Address</label>
+                <input
+                    type="email"
+                    class="form-control"
+                    id="email"
+                    name="email"
+                    placeholder="your.email@example.com"
+                    required
+                    autocomplete="email"
+                >
+                <div class="form-text">
+                    <i class="bi bi-info-circle"></i> Use the email you provided to your event planner
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-client w-100">
+                <i class="bi bi-box-arrow-in-right"></i> Access My Event
+            </button>
+        </form>
+
+        <div class="mt-4 text-center">
+            <small class="text-muted">
+                <i class="bi bi-shield-check"></i> Secure access - No password required
+            </small>
+        </div>
+
+        <hr class="my-4">
+
+        <div class="text-center">
+            <small class="text-muted">
+                Don't have access? Contact your event planner.
+            </small>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

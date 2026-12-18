@@ -1,0 +1,208 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}Pricing & Packages{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1><i class="bi bi-tags"></i> Pricing & Packages</h1>
+            <p class="text-muted">Manage your pricing tiers and service packages for event planners</p>
+        </div>
+    </div>
+
+    {% if success %}
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="bi bi-check-circle"></i> {{ success }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <!-- Base Rate Card -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-currency-euro"></i> Base Rate</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="/vendor/pricing/base-rate">
+                        <div class="row align-items-end">
+                            <div class="col-md-3">
+                                <label class="form-label">Pricing Model</label>
+                                <select class="form-control" name="pricing_model">
+                                    <option value="per_event" {% if vendor.pricing_model == 'per_event' %}selected{% endif %}>Per Event</option>
+                                    <option value="hourly" {% if vendor.pricing_model == 'hourly' %}selected{% endif %}>Hourly</option>
+                                    <option value="per_person" {% if vendor.pricing_model == 'per_person' %}selected{% endif %}>Per Person</option>
+                                    <option value="package" {% if vendor.pricing_model == 'package' %}selected{% endif %}>Package Deals</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Base Rate (€)</label>
+                                <input type="number" class="form-control" name="base_rate" value="{{ (vendor.base_rate / 100) if vendor.base_rate else '' }}" step="0.01">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Min Booking (€)</label>
+                                <input type="number" class="form-control" name="min_booking" value="{{ (vendor.min_booking / 100) if vendor.min_booking else '' }}" step="0.01">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Max Capacity</label>
+                                <input type="number" class="form-control" name="max_capacity" value="{{ vendor.max_capacity or '' }}" placeholder="Optional">
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="bi bi-save"></i> Save Base Rate
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pricing Packages -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-box-seam"></i> Service Packages</h5>
+                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addPackageModal">
+                        <i class="bi bi-plus-circle"></i> Add Package
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% if packages %}
+                            {% for package in packages %}
+                            <div class="col-md-4">
+                                <div class="card h-100 border-primary">
+                                    <div class="card-header bg-primary text-white">
+                                        <h6 class="mb-0">{{ package.name }}</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <h3 class="text-primary mb-3">
+                                            €{{ "%.2f"|format(package.price / 100) }}
+                                            {% if package.pricing_unit %}
+                                            <small class="text-muted">/ {{ package.pricing_unit }}</small>
+                                            {% endif %}
+                                        </h3>
+                                        <p class="text-muted small">{{ package.description }}</p>
+
+                                        {% if package.features %}
+                                        <h6 class="mt-3">Includes:</h6>
+                                        <ul class="small">
+                                            {% for feature in package.features.split(',') %}
+                                            <li>{{ feature.strip() }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                        {% endif %}
+
+                                        {% if package.max_guests %}
+                                        <p class="small"><strong>Max Guests:</strong> {{ package.max_guests }}</p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="card-footer bg-white">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="badge {% if package.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                                                {% if package.is_active %}Active{% else %}Inactive{% endif %}
+                                            </span>
+                                            <div>
+                                                <button class="btn btn-sm btn-outline-primary" onclick="editPackage({{ package.id }})">
+                                                    <i class="bi bi-pencil"></i>
+                                                </button>
+                                                <form method="POST" action="/vendor/pricing/package/{{ package.id }}/delete" style="display: inline;">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this package?')">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="col-12 text-center py-5">
+                                <i class="bi bi-box-seam text-muted" style="font-size: 4rem;"></i>
+                                <p class="text-muted mt-3">No packages yet. Create your first package to showcase your services!</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Package Modal -->
+<div class="modal fade" id="addPackageModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="POST" action="/vendor/pricing/package/create">
+                <div class="modal-header">
+                    <h5 class="modal-title">Create New Package</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Package Name</label>
+                            <input type="text" class="form-control" name="name" required placeholder="e.g., Basic, Premium, Platinum">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Price (€)</label>
+                            <input type="number" class="form-control" name="price" step="0.01" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Pricing Unit</label>
+                            <select class="form-control" name="pricing_unit">
+                                <option value="">One-time</option>
+                                <option value="hour">per hour</option>
+                                <option value="person">per person</option>
+                                <option value="day">per day</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2" placeholder="Brief package description"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Features (comma-separated)</label>
+                        <textarea class="form-control" name="features" rows="3" placeholder="e.g., 4-hour coverage, Edited photos, Online gallery"></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Max Guests (optional)</label>
+                            <input type="number" class="form-control" name="max_guests" placeholder="Leave blank if unlimited">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-control" name="is_active">
+                                <option value="1">Active (visible to clients)</option>
+                                <option value="0">Inactive (hidden)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Package</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editPackage(packageId) {
+    alert('Edit functionality coming soon!');
+}
+</script>
+{% endblock %}

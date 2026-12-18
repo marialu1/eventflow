@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Planner Dashboard{% endblock %} - EventFlow</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <!-- EventFlow Modern UI 2026 -->
+    <link href="/static/css/custom.css" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --planner-primary: #6f42c1;  /* Purple theme for planner */
+            --planner-secondary: #5a32a3;
+            --planner-success: #28a745;
+            --planner-info: #17a2b8;
+            --planner-warning: #ffc107;
+            --planner-danger: #dc3545;
+        }
+
+        .navbar-planner {
+            background-color: var(--planner-primary) !important;
+        }
+
+        .btn-planner {
+            background-color: var(--planner-primary);
+            border-color: var(--planner-primary);
+            color: white;
+        }
+
+        .btn-planner:hover {
+            background-color: var(--planner-secondary);
+            border-color: var(--planner-secondary);
+            color: white;
+        }
+
+        .btn-outline-planner {
+            background-color: transparent;
+            border-color: var(--planner-primary);
+            color: var(--planner-primary);
+        }
+
+        .btn-outline-planner:hover {
+            background-color: var(--planner-primary);
+            border-color: var(--planner-primary);
+            color: white;
+        }
+
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .stat-card {
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .event-card {
+            border-left: 4px solid var(--planner-primary);
+        }
+
+        .urgent-task {
+            border-left: 4px solid var(--planner-danger);
+        }
+
+        .badge-planner {
+            background-color: var(--planner-primary);
+        }
+
+        .text-planner {
+            color: var(--planner-primary);
+        }
+
+        /* Chat Widget Styles */
+        .chat-widget {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .chat-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--planner-primary) 0%, #5a32a3 100%);
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(111, 66, 193, 0.4);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chat-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(111, 66, 193, 0.6);
+        }
+
+        .chat-button i {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .chat-window {
+            position: absolute;
+            bottom: 80px;
+            right: 0;
+            width: 380px;
+            height: 500px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, var(--planner-primary) 0%, #5a32a3 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .chat-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .chat-message {
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-content {
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 85%;
+        }
+
+        .bot-message .message-content {
+            background: white;
+            border: 1px solid #e0e0e0;
+            margin-right: auto;
+        }
+
+        .user-message .message-content {
+            background: linear-gradient(135deg, var(--planner-primary) 0%, #5a32a3 100%);
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .chat-input-container {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 0 0 15px 15px;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            padding: 10px 15px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .chat-input:focus {
+            border-color: var(--planner-primary);
+        }
+
+        .chat-send {
+            background: var(--planner-primary);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-left: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .chat-send:hover {
+            background: #5a32a3;
+            transform: scale(1.05);
+        }
+
+        .chat-send:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .chat-send.loading {
+            pointer-events: none;
+        }
+
+        .chat-send.loading i {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 10px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--planner-primary);
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+            30% { opacity: 1; transform: translateY(-10px); }
+        }
+
+        /* Button loading state */
+        .btn-loading {
+            position: relative;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .btn-loading::after {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            top: 50%;
+            left: 50%;
+            margin-left: -8px;
+            margin-top: -8px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+
+        .toast {
+            min-width: 300px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-radius: 8px;
+        }
+
+        .toast-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .toast-error {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .toast-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .toast-info {
+            background: linear-gradient(135deg, var(--planner-primary) 0%, #5a32a3 100%);
+            color: white;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            /* Chat widget adjustments */
+            .chat-widget {
+                bottom: 10px;
+                right: 10px;
+            }
+
+            .chat-button {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+
+            .chat-window {
+                width: calc(100vw - 20px);
+                height: calc(100vh - 100px);
+                bottom: 70px;
+                right: 0;
+                left: 10px;
+            }
+
+            .chat-messages {
+                padding: 15px;
+            }
+
+            .message-content {
+                max-width: 90%;
+                font-size: 14px;
+            }
+
+            /* Toast notifications */
+            .toast-container {
+                top: 10px;
+                right: 10px;
+                left: 10px;
+            }
+
+            .toast {
+                min-width: auto;
+                width: 100%;
+            }
+
+            /* Cards */
+            .card {
+                margin-bottom: 15px;
+            }
+
+            /* Stats */
+            .stat-card h3 {
+                font-size: 1.5rem;
+            }
+
+            /* Navbar */
+            .navbar-brand {
+                font-size: 1rem;
+            }
+
+            /* Tables */
+            .table-responsive {
+                font-size: 0.85rem;
+            }
+
+            /* Forms */
+            .form-control, .form-select {
+                font-size: 16px; /* Prevents zoom on iOS */
+            }
+
+            /* Modal */
+            .modal-dialog {
+                margin: 0.5rem;
+            }
+
+            /* Vendor cards in planner/vendors */
+            .vendor-card {
+                font-size: 0.9rem;
+            }
+
+            /* Event cards */
+            .event-card {
+                font-size: 0.9rem;
+            }
+
+            /* Buttons */
+            .btn {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.875rem;
+            }
+
+            .btn-sm {
+                padding: 0.25rem 0.5rem;
+                font-size: 0.75rem;
+            }
+        }
+
+        /* Small mobile devices */
+        @media (max-width: 480px) {
+            .chat-window {
+                width: 100vw;
+                height: calc(100vh - 80px);
+                bottom: 70px;
+                right: 0;
+                left: 0;
+                border-radius: 15px 15px 0 0;
+            }
+
+            h2 {
+                font-size: 1.5rem;
+            }
+
+            h3 {
+                font-size: 1.25rem;
+            }
+
+            .card-body {
+                padding: 1rem;
+            }
+
+            /* Hide some less important info on very small screens */
+            .text-muted small {
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    {% if planner %}
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-planner">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/planner/dashboard">
+                <i class="bi bi-calendar4-event"></i> EventFlow Planner
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/planner/events">
+                            <i class="bi bi-calendar-event"></i> Events
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/planner/calendar">
+                            <i class="bi bi-calendar3"></i> Calendar
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/planner/meetings">
+                            <i class="bi bi-journal-text"></i> Meetings
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="vendorsDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-shop"></i> Vendors
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/planner/vendors?vendor_type=photographer">Photographers</a></li>
+                            <li><a class="dropdown-item" href="/planner/vendors?vendor_type=caterer">Caterers</a></li>
+                            <li><a class="dropdown-item" href="/planner/vendors?vendor_type=dj">DJs</a></li>
+                            <li><a class="dropdown-item" href="/planner/vendors?vendor_type=venue">Venues</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/planner/vendors">All Vendors</a></li>
+                        </ul>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center text-white">
+                    <!-- Notifications -->
+                    <div class="dropdown me-3">
+                        <button class="btn btn-outline-light btn-sm position-relative" type="button" id="notificationsDropdown" data-bs-toggle="dropdown">
+                            <i class="bi bi-bell"></i>
+                            <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none;">
+                                0
+                            </span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" id="notificationsMenu" style="width: 380px; max-height: 500px; overflow-y: auto;">
+                            <li class="dropdown-header d-flex justify-content-between align-items-center">
+                                <span>Notificações</span>
+                                <button class="btn btn-sm btn-link text-muted p-0" onclick="refreshNotifications()" title="Refresh">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li id="notificationsContent" class="text-center text-muted py-3">
+                                <i class="bi bi-hourglass-split"></i>
+                                <p class="mb-0 mt-2 small">A carregar...</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- User Profile Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-outline-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle"></i> {{ planner.name }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                            <li>
+                                <a class="dropdown-item" href="/planner/settings">
+                                    <i class="bi bi-person-circle text-primary"></i> {{ planner.name }}
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="/planner/inbox">
+                                    <i class="bi bi-inbox text-info"></i> AI Inbox
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-danger" href="/planner/logout">
+                                    <i class="bi bi-box-arrow-right"></i> Logout
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Main Content -->
+    <main class="{% if planner %}py-4{% endif %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- AI Chat Widget -->
+    {% if planner %}
+    <div id="chatWidget" class="chat-widget">
+        <!-- Chat Button -->
+        <button id="chatButton" class="chat-button" title="Chat with AI Assistant">
+            <i class="bi bi-chat-dots-fill"></i>
+        </button>
+
+        <!-- Chat Window -->
+        <div id="chatWindow" class="chat-window" style="display: none;">
+            <div class="chat-header">
+                <div>
+                    <i class="bi bi-robot"></i>
+                    <strong>AI Assistant</strong>
+                </div>
+                <div>
+                    <button onclick="clearChatHistory()" class="chat-close me-2" title="Limpar histórico">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                    <button id="chatClose" class="chat-close">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="chatMessages" class="chat-messages">
+                <div class="chat-message bot-message">
+                    <div class="message-content">
+                        <p><strong>👋 Olá! Sou o assistente EventFlow.</strong></p>
+                        <p><strong>Posso ajudar com:</strong></p>
+                        <ul>
+                            <li>📅 Criar eventos</li>
+                            <li>✅ Gerir tarefas</li>
+                            <li>🏪 Procurar vendors</li>
+                            <li>👥 Gerir convidados</li>
+                        </ul>
+                        <p><em>Pergunta-me algo!</em></p>
+                    </div>
+                </div>
+            </div>
+            <div class="chat-input-container">
+                <input type="text" id="chatInput" class="chat-input" placeholder="Escreve a tua mensagem..." />
+                <button id="chatSend" class="chat-send">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Footer -->
+    <footer class="bg-light text-center text-muted py-3 mt-5">
+        <div class="container">
+            <small>© 2025 EventFlow - Planner Dashboard | Powered by FastAPI & Bootstrap</small>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Toast Notification System -->
+    <script>
+    // Global toast function
+    window.showToast = function(message, type = 'info', duration = 5000) {
+        const container = document.getElementById('toastContainer');
+        const toastId = 'toast-' + Date.now();
+
+        const icons = {
+            success: 'bi-check-circle-fill',
+            error: 'bi-x-circle-fill',
+            warning: 'bi-exclamation-triangle-fill',
+            info: 'bi-info-circle-fill'
+        };
+
+        const toastHTML = `
+            <div class="toast toast-${type}" id="${toastId}" role="alert" style="animation: slideIn 0.3s ease;">
+                <div class="toast-body d-flex align-items-center p-3">
+                    <i class="bi ${icons[type]} me-2" style="font-size: 1.2rem;"></i>
+                    <div class="flex-grow-1">${message}</div>
+                    <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        `;
+
+        container.insertAdjacentHTML('beforeend', toastHTML);
+
+        const toastElement = document.getElementById(toastId);
+        const toast = new bootstrap.Toast(toastElement, { autohide: true, delay: duration });
+        toast.show();
+
+        // Remove from DOM after hiding
+        toastElement.addEventListener('hidden.bs.toast', () => toastElement.remove());
+    };
+
+    // Add slideIn animation
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    `;
+    document.head.appendChild(style);
+    </script>
+
+    <!-- Notifications System -->
+    {% if planner %}
+    <script>
+    // Fetch and display notifications
+    async function fetchNotifications() {
+        try {
+            const response = await fetch('/planner/notifications');
+            const data = await response.json();
+
+            const badge = document.getElementById('notificationBadge');
+            const content = document.getElementById('notificationsContent');
+
+            if (data.count > 0) {
+                // Show badge
+                badge.textContent = data.count;
+                badge.style.display = 'block';
+
+                // Build notifications HTML
+                let html = '';
+                data.notifications.forEach(notif => {
+                    const priorityColors = {
+                        critical: 'danger',
+                        high: 'warning',
+                        medium: 'info',
+                        low: 'secondary'
+                    };
+                    const color = priorityColors[notif.priority] || 'secondary';
+
+                    html += `
+                        <li>
+                            <a href="${notif.link}" class="dropdown-item py-2 border-start border-${color} border-3">
+                                <div class="d-flex align-items-start">
+                                    <i class="bi ${notif.icon} text-${color} me-2 mt-1"></i>
+                                    <div class="flex-grow-1">
+                                        <div class="fw-bold small">${notif.title}</div>
+                                        <div class="text-muted small">${notif.message}</div>
+                                    </div>
+                                </div>
+                            </a>
+                        </li>
+                    `;
+                });
+
+                content.innerHTML = html;
+            } else {
+                // No notifications
+                badge.style.display = 'none';
+                content.innerHTML = `
+                    <li class="text-center text-muted py-3">
+                        <i class="bi bi-bell-slash"></i>
+                        <p class="mb-0 mt-2 small">Sem notificações</p>
+                    </li>
+                `;
+            }
+        } catch (error) {
+            console.error('Error fetching notifications:', error);
+            document.getElementById('notificationsContent').innerHTML = `
+                <li class="text-center text-danger py-3">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <p class="mb-0 mt-2 small">Erro ao carregar</p>
+                </li>
+            `;
+        }
+    }
+
+    // Refresh notifications
+    window.refreshNotifications = function() {
+        document.getElementById('notificationsContent').innerHTML = `
+            <li class="text-center text-muted py-3">
+                <i class="bi bi-hourglass-split"></i>
+                <p class="mb-0 mt-2 small">A carregar...</p>
+            </li>
+        `;
+        fetchNotifications();
+    };
+
+    // Load notifications on page load
+    fetchNotifications();
+
+    // Refresh every 2 minutes
+    setInterval(fetchNotifications, 120000);
+    </script>
+    {% endif %}
+
+    <!-- Chat Widget JS -->
+    {% if planner %}
+    <script>
+    (function() {
+        const chatButton = document.getElementById('chatButton');
+        const chatWindow = document.getElementById('chatWindow');
+        const chatClose = document.getElementById('chatClose');
+        const chatInput = document.getElementById('chatInput');
+        const chatSend = document.getElementById('chatSend');
+        const chatMessages = document.getElementById('chatMessages');
+
+        let isOpen = false;
+        let currentConversationId = null; // Track current conversation ID
+        const CHAT_HISTORY_KEY = 'eventflow_chat_history';
+        const MAX_HISTORY_MESSAGES = 50; // Limit to prevent localStorage overflow
+
+        // Load chat history from localStorage
+        function loadChatHistory() {
+            try {
+                const history = localStorage.getItem(CHAT_HISTORY_KEY);
+                if (history) {
+                    const messages = JSON.parse(history);
+
+                    // Clear initial welcome message
+                    chatMessages.innerHTML = '';
+
+                    // Restore messages
+                    messages.forEach(msg => {
+                        addMessage(msg.text, msg.type, false); // false = don't save again
+                    });
+
+                    // Scroll to bottom
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+            } catch (e) {
+                console.error('Error loading chat history:', e);
+            }
+        }
+
+        // Save chat history to localStorage
+        function saveChatHistory() {
+            try {
+                const messageElements = chatMessages.querySelectorAll('.chat-message');
+                const messages = [];
+
+                messageElements.forEach(el => {
+                    const isBot = el.classList.contains('bot-message');
+                    const isUser = el.classList.contains('user-message');
+
+                    if (isBot || isUser) {
+                        const content = el.querySelector('.message-content');
+                        if (content) {
+                            messages.push({
+                                text: content.innerHTML,
+                                type: isBot ? 'bot' : 'user'
+                            });
+                        }
+                    }
+                });
+
+                // Limit messages to prevent localStorage overflow
+                const limitedMessages = messages.slice(-MAX_HISTORY_MESSAGES);
+
+                localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(limitedMessages));
+            } catch (e) {
+                console.error('Error saving chat history:', e);
+            }
+        }
+
+        // Clear chat history
+        window.clearChatHistory = function() {
+            localStorage.removeItem(CHAT_HISTORY_KEY);
+            chatMessages.innerHTML = `
+                <div class="chat-message bot-message">
+                    <div class="message-content">
+                        <p><strong>👋 Olá! Sou o assistente EventFlow.</strong></p>
+                        <p><strong>Posso ajudar com:</strong></p>
+                        <ul>
+                            <li>📅 Criar eventos</li>
+                            <li>✅ Gerir tarefas</li>
+                            <li>🏪 Procurar vendors</li>
+                            <li>👥 Gerir convidados</li>
+                        </ul>
+                        <p><em>Pergunta-me algo!</em></p>
+                    </div>
+                </div>
+            `;
+            showToast('Histórico de conversas limpo', 'info');
+        };
+
+        // Load history on page load
+        loadChatHistory();
+
+        // Toggle chat window
+        chatButton.addEventListener('click', function() {
+            isOpen = !isOpen;
+            chatWindow.style.display = isOpen ? 'flex' : 'none';
+            if (isOpen) {
+                chatInput.focus();
+            }
+        });
+
+        chatClose.addEventListener('click', function() {
+            isOpen = false;
+            chatWindow.style.display = 'none';
+        });
+
+        // Send message
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // Disable input and button while processing
+            chatInput.disabled = true;
+            chatSend.disabled = true;
+            chatSend.classList.add('loading');
+
+            // Add user message
+            addMessage(message, 'user');
+            chatInput.value = '';
+
+            // Show typing indicator
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'chat-message bot-message typing-indicator-container';
+            typingDiv.innerHTML = `
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Send to backend
+            const requestBody = { message: message };
+            if (currentConversationId) {
+                requestBody.conversation_id = currentConversationId;
+            }
+
+            fetch('/planner/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requestBody)
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Remove typing indicator
+                typingDiv.remove();
+
+                // Store conversation ID from response
+                if (data.conversation_id && !currentConversationId) {
+                    currentConversationId = data.conversation_id;
+                }
+
+                // Add bot response
+                addMessage(data.response || 'Desculpa, houve um erro.', 'bot');
+
+                // Re-enable input and button
+                chatInput.disabled = false;
+                chatSend.disabled = false;
+                chatSend.classList.remove('loading');
+                chatInput.focus();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                typingDiv.remove();
+                addMessage('Desculpa, houve um erro de conexão.', 'bot');
+
+                // Show error toast
+                showToast('Erro de conexão com o assistente AI. Tenta novamente.', 'error');
+
+                // Re-enable input and button
+                chatInput.disabled = false;
+                chatSend.disabled = false;
+                chatSend.classList.remove('loading');
+                chatInput.focus();
+            });
+        }
+
+        function addMessage(text, type, shouldSave = true) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message ${type}-message`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+
+            // Support HTML in bot messages (for formatting)
+            if (type === 'bot' && text.includes('<')) {
+                contentDiv.innerHTML = text;
+            } else {
+                contentDiv.textContent = text;
+            }
+
+            messageDiv.appendChild(contentDiv);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Save to localStorage
+            if (shouldSave) {
+                saveChatHistory();
+            }
+        }
+
+        chatSend.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Global function to open chat with pre-filled prompt
+        window.openChatWithPrompt = function(prompt) {
+            // Open chat if closed
+            if (!isOpen) {
+                isOpen = true;
+                chatWindow.style.display = 'flex';
+            }
+            // Fill input with prompt
+            chatInput.value = prompt;
+            chatInput.focus();
+        };
+
+        // Function to continue an existing conversation
+        window.openChatWithConversation = function(conversationId, title) {
+            // Set conversation ID
+            currentConversationId = conversationId;
+
+            // Open chat if closed
+            if (!isOpen) {
+                isOpen = true;
+                chatWindow.style.display = 'flex';
+            }
+
+            // Update placeholder
+            chatInput.placeholder = `Continue "${title}"...`;
+            chatInput.focus();
+        };
+    })();
+    </script>
+
+    <!-- Notifications System -->
+    <script>
+    let notificationsCache = [];
+
+    async function loadNotifications() {
+        try {
+            const response = await fetch('/planner/api/notifications');
+            const data = await response.json();
+
+            if (!data.success) {
+                console.error('Failed to load notifications:', data.error);
+                return;
+            }
+
+            notificationsCache = data.notifications;
+            updateNotificationsBadge(data.counts);
+            renderNotifications(data.notifications);
+
+        } catch (error) {
+            console.error('Error loading notifications:', error);
+        }
+    }
+
+    function updateNotificationsBadge(counts) {
+        const badge = document.getElementById('notificationBadge');
+        if (badge) {
+            if (counts.total > 0) {
+                badge.textContent = counts.total > 99 ? '99+' : counts.total;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+    }
+
+    function renderNotifications(notifications) {
+        const container = document.getElementById('notificationsContent');
+        if (!container) return;
+
+        if (notifications.length === 0) {
+            container.innerHTML = `
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-check-circle" style="font-size: 2rem;"></i>
+                    <p class="mb-0 mt-2">All clear!</p>
+                    <p class="mb-0 small">No notifications right now</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '';
+        notifications.forEach(notif => {
+            const icon = notif.icon || 'bi-bell';
+            const color = notif.color || 'secondary';
+
+            html += `
+                <li>
+                    <a href="${notif.link}" class="dropdown-item py-3 border-bottom">
+                        <div class="d-flex align-items-start">
+                            <div class="me-3">
+                                <i class="${icon} text-${color}" style="font-size: 1.5rem;"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <strong class="small">${notif.title}</strong>
+                                    ${notif.priority === 'high' ? '<span class="badge bg-danger ms-2">!</span>' : ''}
+                                </div>
+                                <p class="mb-1 small text-muted">${notif.message}</p>
+                                <small class="text-muted" style="font-size: 0.75rem;">
+                                    <i class="bi bi-clock"></i> ${formatTimestamp(notif.timestamp)}
+                                </small>
+                            </div>
+                        </div>
+                    </a>
+                </li>
+            `;
+        });
+
+        container.innerHTML = html;
+    }
+
+    function formatTimestamp(timestamp) {
+        const date = new Date(timestamp);
+        const now = new Date();
+        const diffMs = now - date;
+        const diffMins = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMs / 3600000);
+        const diffDays = Math.floor(diffMs / 86400000);
+
+        if (diffMins < 1) return 'Just now';
+        if (diffMins < 60) return `${diffMins}m ago`;
+        if (diffHours < 24) return `${diffHours}h ago`;
+        if (diffDays < 7) return `${diffDays}d ago`;
+        return date.toLocaleDateString();
+    }
+
+    function refreshNotifications() {
+        loadNotifications();
+    }
+
+    // Load notifications on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadNotifications();
+
+        // Refresh every 2 minutes
+        setInterval(loadNotifications, 120000);
+    });
+    </script>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

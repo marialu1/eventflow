@@ -1,0 +1,282 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Finances{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="bi bi-graph-up-arrow"></i> Finances & Earnings</h2>
+            <p class="text-muted">Track your earnings, vendor payments, and profit</p>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <!-- Total Client Budget -->
+        <div class="col-md-3">
+            <div class="card bg-info text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1 opacity-75">Client Budget</h6>
+                            <h3 class="mb-0">€{{ "%.2f"|format(stats.total_client_budget / 100) }}</h3>
+                            <small>From {{ stats.total_events }} events</small>
+                        </div>
+                        <i class="bi bi-wallet2" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Planning Fees (Your Earnings) -->
+        <div class="col-md-3">
+            <div class="card bg-success text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1 opacity-75">Planning Fees</h6>
+                            <h3 class="mb-0">€{{ "%.2f"|format(stats.total_planning_fees / 100) }}</h3>
+                            <small>Your earnings</small>
+                        </div>
+                        <i class="bi bi-cash-stack" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vendor Payments -->
+        <div class="col-md-3">
+            <div class="card bg-warning text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1 opacity-75">Vendor Costs</h6>
+                            <h3 class="mb-0">€{{ "%.2f"|format(stats.total_vendor_payments / 100) }}</h3>
+                            <small>Paid: €{{ "%.2f"|format(stats.paid_to_vendors / 100) }}</small>
+                        </div>
+                        <i class="bi bi-people" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Payments -->
+        <div class="col-md-3">
+            <div class="card bg-danger text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1 opacity-75">Pending Payments</h6>
+                            <h3 class="mb-0">€{{ "%.2f"|format(stats.pending_vendor_payments / 100) }}</h3>
+                            <small>Owed to vendors</small>
+                        </div>
+                        <i class="bi bi-exclamation-triangle" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column: Chart & Insights -->
+        <div class="col-lg-8">
+            <!-- Revenue Chart -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart-line"></i> Revenue Overview (Last 6 Months)</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="revenueChart" height="100"></canvas>
+                </div>
+            </div>
+
+            <!-- Events Table -->
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar-event"></i> Events Financial Breakdown</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Event</th>
+                                    <th>Date</th>
+                                    <th>Client Budget</th>
+                                    <th>Planning Fee</th>
+                                    <th>Vendor Cost</th>
+                                    <th>Vendors</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if events %}
+                                    {% for event in events %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ event.name }}</strong><br>
+                                            <small class="text-muted">{{ event.event_type }}</small>
+                                        </td>
+                                        <td>{{ event.event_date or 'TBD' }}</td>
+                                        <td>
+                                            <strong class="text-info">€{{ "%.2f"|format(event.budget / 100) }}</strong>
+                                        </td>
+                                        <td>
+                                            <strong class="text-success">€{{ "%.2f"|format(event.planning_fee / 100) }}</strong><br>
+                                            <small class="text-muted">{{ event.planning_fee_pct }}%</small>
+                                        </td>
+                                        <td>
+                                            <span class="text-warning">€{{ "%.2f"|format(event.vendor_cost / 100) }}</span><br>
+                                            <small class="text-muted">
+                                                Paid: €{{ "%.2f"|format(event.vendor_paid / 100) }}<br>
+                                                {% if event.vendor_pending > 0 %}
+                                                <span class="text-danger">Pending: €{{ "%.2f"|format(event.vendor_pending / 100) }}</span>
+                                                {% endif %}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ event.vendor_count }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge
+                                                {% if event.status == 'completed' %}bg-success
+                                                {% elif event.status == 'confirmed' %}bg-primary
+                                                {% elif event.status == 'pending' %}bg-warning
+                                                {% else %}bg-secondary{% endif %}">
+                                                {{ event.status }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted py-4">
+                                            No events yet
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Quick Stats -->
+        <div class="col-lg-4">
+            <!-- This Month -->
+            <div class="card shadow mb-4 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="bi bi-calendar-month"></i> This Month</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center">
+                        <h2 class="text-primary mb-0">€{{ "%.2f"|format(stats.this_month / 100) }}</h2>
+                        <small class="text-muted">Earnings</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Insights -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0"><i class="bi bi-lightbulb"></i> Insights</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted">Best Month</small>
+                        <h5 class="mb-0">{{ insights.best_month }}</h5>
+                        <small>€{{ "%.2f"|format(insights.best_month_revenue / 100) }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted">Avg. Planning Fee</small>
+                        <h5 class="mb-0">€{{ "%.2f"|format(stats.average_planning_fee / 100) }}</h5>
+                    </div>
+                    <div>
+                        <small class="text-muted">Total Events</small>
+                        <h5 class="mb-0">{{ stats.total_events }}</h5>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0"><i class="bi bi-lightning"></i> Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/planner/events" class="btn btn-planner btn-sm">
+                            <i class="bi bi-calendar-plus"></i> View All Events
+                        </a>
+                        <a href="/planner/vendors" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-people"></i> Vendor Marketplace
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Revenue Chart
+const ctx = document.getElementById('revenueChart');
+const revenueChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ chart_labels | safe }},
+        datasets: [{
+            label: 'Client Budget',
+            data: {{ chart_client_budget | safe }},
+            borderColor: '#17a2b8',
+            backgroundColor: 'rgba(23, 162, 184, 0.1)',
+            tension: 0.4,
+            fill: true
+        }, {
+            label: 'Planning Fees',
+            data: {{ chart_planning_fees | safe }},
+            borderColor: '#28a745',
+            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        let label = context.dataset.label || '';
+                        if (label) {
+                            label += ': ';
+                        }
+                        label += '€' + (context.parsed.y / 100).toFixed(2);
+                        return label;
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return '€' + (value / 100).toFixed(0);
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

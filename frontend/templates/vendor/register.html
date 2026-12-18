@@ -1,0 +1,374 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}Vendor Registration{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: linear-gradient(135deg, var(--ef-primary) 0%, var(--ef-secondary) 100%);
+        min-height: 100vh;
+    }
+
+    .register-card {
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .register-header {
+        background: linear-gradient(135deg, var(--ef-primary) 0%, var(--ef-secondary) 100%);
+        color: white;
+        padding: 2.5rem 2rem;
+        text-align: center;
+    }
+
+    .register-icon {
+        width: 70px;
+        height: 70px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin: 0 auto 1rem;
+    }
+
+    .section-divider {
+        border-top: 2px solid #e9ecef;
+        margin: 2rem 0;
+        position: relative;
+    }
+
+    .section-divider::before {
+        content: attr(data-title);
+        position: absolute;
+        top: -12px;
+        left: 0;
+        background: white;
+        padding: 0 10px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--ef-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center py-5">
+        <div class="col-md-7 col-lg-6">
+            <div class="card shadow-lg register-card">
+                <div class="register-header">
+                    <div class="register-icon">
+                        <i class="bi bi-shop"></i>
+                    </div>
+                    <h2 class="mb-2">Registo de Vendor</h2>
+                    <p class="mb-0 opacity-75">Cria a tua conta de negócio</p>
+                </div>
+                <div class="card-body p-5">
+
+                    <!-- Error Message -->
+                    {% if error %}
+                    <div class="alert alert-danger" role="alert">
+                        <i class="bi bi-exclamation-triangle"></i> {{ error }}
+                    </div>
+                    {% endif %}
+
+                    <!-- Registration Form -->
+                    <form method="POST" action="/vendor/register" id="registerForm">
+
+                        <div class="mb-3">
+                            <label for="business_name" class="form-label">Nome do Negócio <span class="text-danger">*</span></label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="business_name"
+                                name="business_name"
+                                placeholder="Ex: João Silva Photography"
+                                value="{{ business_name or '' }}"
+                                required
+                            >
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="vendor_type" class="form-label">Tipo de Serviço <span class="text-danger">*</span></label>
+                            <select class="form-select" id="vendor_type" name="vendor_type" required>
+                                <option value="">Seleciona um tipo...</option>
+                                <option value="photographer">📸 Fotógrafo</option>
+                                <option value="videographer">🎥 Videógrafo</option>
+                                <option value="caterer">🍽️ Catering</option>
+                                <option value="dj">🎵 DJ</option>
+                                <option value="band">🎸 Banda ao Vivo</option>
+                                <option value="venue">🏛️ Espaço/Venue</option>
+                                <option value="florist">💐 Florista</option>
+                                <option value="baker">🎂 Pasteleiro/Bolos</option>
+                                <option value="makeup_artist">💄 Makeup Artist</option>
+                                <option value="hair_stylist">💇 Cabeleireiro</option>
+                                <option value="decorator">🎨 Decorador</option>
+                                <option value="planner">📋 Wedding Planner</option>
+                                <option value="transportation">🚗 Transporte</option>
+                                <option value="entertainment">🎭 Entretenimento</option>
+                                <option value="other">🔧 Outro</option>
+                            </select>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="city" class="form-label">Cidade <span class="text-danger">*</span></label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="city"
+                                    name="city"
+                                    placeholder="Lisboa"
+                                    value="{{ city or '' }}"
+                                    required
+                                >
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="phone" class="form-label">Telefone <span class="text-danger">*</span></label>
+                                <input
+                                    type="tel"
+                                    class="form-control"
+                                    id="phone"
+                                    name="phone"
+                                    placeholder="+351 912 345 678"
+                                    value="{{ phone or '' }}"
+                                    required
+                                >
+                            </div>
+                        </div>
+
+                        <div class="section-divider" data-title="Informação da Conta"></div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email Profissional <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-envelope"></i>
+                                </span>
+                                <input
+                                    type="email"
+                                    class="form-control"
+                                    id="email"
+                                    name="email"
+                                    placeholder="seu@email.com"
+                                    value="{{ email or '' }}"
+                                    required
+                                >
+                            </div>
+                            <div class="form-text">Usa um email profissional (não Gmail/Hotmail pessoal)</div>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input
+                                    type="password"
+                                    class="form-control"
+                                    id="password"
+                                    name="password"
+                                    placeholder="Mínimo 8 caracteres"
+                                    required
+                                >
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                Deve conter: mínimo 8 caracteres, 1 maiúscula, 1 minúscula, 1 número
+                            </div>
+                            <!-- Password Strength Indicator -->
+                            <div class="progress mt-2" style="height: 5px;">
+                                <div class="progress-bar" role="progressbar" id="passwordStrength" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Confirm Password -->
+                        <div class="mb-3">
+                            <label for="confirm_password" class="form-label">Confirmar Password <span class="text-danger">*</span></label>
+                            <input
+                                type="password"
+                                class="form-control"
+                                id="confirm_password"
+                                name="confirm_password"
+                                placeholder="Repetir password"
+                                required
+                            >
+                            <div class="form-text" id="passwordMatch"></div>
+                        </div>
+
+                        <div class="section-divider" data-title="Verificação de Identidade"></div>
+
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> Para garantir a autenticidade dos vendors, precisamos de alguns dados de identificação.
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="nif" class="form-label">NIF <span class="text-danger">*</span></label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="nif"
+                                    name="nif"
+                                    placeholder="123456789"
+                                    maxlength="9"
+                                    pattern="[0-9]{9}"
+                                    value="{{ nif or '' }}"
+                                    required
+                                >
+                                <div class="form-text">Número de Identificação Fiscal (9 dígitos)</div>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="id_number" class="form-label">Nº BI/CC <span class="text-danger">*</span></label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="id_number"
+                                    name="id_number"
+                                    placeholder="12345678 9 ZZ0"
+                                    value="{{ id_number or '' }}"
+                                    required
+                                >
+                                <div class="form-text">Número do BI ou Cartão de Cidadão</div>
+                            </div>
+                        </div>
+
+                        <!-- Terms & Conditions -->
+                        <div class="my-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="terms" name="terms" required>
+                                <label class="form-check-label" for="terms">
+                                    Aceito os <a href="/terms" target="_blank" style="color: var(--ef-primary);">Termos de Serviço</a> e
+                                    <a href="/privacy" target="_blank" style="color: var(--ef-primary);">Política de Privacidade</a>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-lg py-3 text-white fw-bold" id="submitBtn" style="background: linear-gradient(135deg, var(--ef-primary), var(--ef-secondary)); border: none; border-radius: 10px; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
+                                <i class="bi bi-shop"></i> Criar Conta de Vendor
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Link para Login -->
+                    <div class="mt-4 text-center">
+                        <p class="mb-0">
+                            <small class="text-muted">Já tens conta?</small>
+                            <a href="/vendor/login" class="fw-bold" style="color: var(--ef-primary);">Fazer Login</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-3 text-white">
+                <small>© 2025 EventFlow - Vendor Registration</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript para validação e preview -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirm_password');
+    const passwordStrength = document.getElementById('passwordStrength');
+    const passwordMatch = document.getElementById('passwordMatch');
+    const submitBtn = document.getElementById('submitBtn');
+    const togglePassword = document.getElementById('togglePassword');
+
+    // Toggle password visibility
+    togglePassword.addEventListener('click', function() {
+        const type = password.type === 'password' ? 'text' : 'password';
+        password.type = type;
+        this.querySelector('i').classList.toggle('bi-eye');
+        this.querySelector('i').classList.toggle('bi-eye-slash');
+    });
+
+    // Password strength checker
+    password.addEventListener('input', function() {
+        const value = this.value;
+        let strength = 0;
+
+        // Check length
+        if (value.length >= 8) strength += 25;
+        if (value.length >= 12) strength += 15;
+
+        // Check for uppercase
+        if (/[A-Z]/.test(value)) strength += 20;
+
+        // Check for lowercase
+        if (/[a-z]/.test(value)) strength += 20;
+
+        // Check for numbers
+        if (/[0-9]/.test(value)) strength += 20;
+
+        // Update progress bar
+        passwordStrength.style.width = strength + '%';
+
+        if (strength < 40) {
+            passwordStrength.className = 'progress-bar bg-danger';
+        } else if (strength < 70) {
+            passwordStrength.className = 'progress-bar bg-warning';
+        } else {
+            passwordStrength.className = 'progress-bar bg-success';
+        }
+
+        checkPasswordMatch();
+    });
+
+    // Check password match
+    function checkPasswordMatch() {
+        if (confirmPassword.value.length === 0) {
+            passwordMatch.textContent = '';
+            passwordMatch.className = 'form-text';
+            return;
+        }
+
+        if (password.value === confirmPassword.value) {
+            passwordMatch.textContent = '✓ Passwords coincidem';
+            passwordMatch.className = 'form-text text-success';
+        } else {
+            passwordMatch.textContent = '✗ Passwords não coincidem';
+            passwordMatch.className = 'form-text text-danger';
+        }
+    }
+
+    confirmPassword.addEventListener('input', checkPasswordMatch);
+
+    // Form validation on submit
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        const pwd = password.value;
+
+        // Validate password strength
+        const hasUpperCase = /[A-Z]/.test(pwd);
+        const hasLowerCase = /[a-z]/.test(pwd);
+        const hasNumber = /[0-9]/.test(pwd);
+        const isLongEnough = pwd.length >= 8;
+
+        if (!isLongEnough || !hasUpperCase || !hasLowerCase || !hasNumber) {
+            e.preventDefault();
+            alert('Password deve ter:\n- Mínimo 8 caracteres\n- 1 letra maiúscula\n- 1 letra minúscula\n- 1 número');
+            return false;
+        }
+
+        // Check passwords match
+        if (pwd !== confirmPassword.value) {
+            e.preventDefault();
+            alert('As passwords não coincidem!');
+            return false;
+        }
+
+        // Disable button to prevent double-submit
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>A criar conta...';
+    });
+});
+</script>
+{% endblock %}

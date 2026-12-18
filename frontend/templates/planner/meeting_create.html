@@ -1,0 +1,223 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Nova Reunião{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/planner/dashboard">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="/planner/meetings">Reuniões</a></li>
+                    <li class="breadcrumb-item active">Nova Reunião</li>
+                </ol>
+            </nav>
+            <h2><i class="bi bi-calendar-plus"></i> Nova Reunião</h2>
+            {% if lead %}
+            <p class="text-muted">Para o lead: <strong>{{ lead.client_name }}</strong></p>
+            {% elif event %}
+            <p class="text-muted">Para o projeto: <strong>{{ event.name }}</strong></p>
+            {% endif %}
+        </div>
+        <div class="col-auto">
+            <a href="{% if lead %}/planner/leads/{{ lead.id }}{% elif event %}/planner/events/{{ event.id }}{% else %}/planner/meetings{% endif %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar-event"></i> Detalhes da Reunião</h5>
+                </div>
+                <div class="card-body">
+                    <form id="meetingForm" onsubmit="submitMeeting(event)">
+                        <!-- Meeting Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Título da Reunião <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="title" name="title" required
+                                   value="{% if lead %}Reunião com {{ lead.client_name }}{% elif event %}Reunião - {{ event.name }}{% endif %}"
+                                   placeholder="Ex: Reunião de kick-off">
+                        </div>
+
+                        <!-- Event Selection -->
+                        {% if event %}
+                        <!-- From event: pre-filled -->
+                        <input type="hidden" name="event_id" value="{{ event.id }}">
+                        <div class="mb-3">
+                            <label class="form-label">Projeto</label>
+                            <input type="text" class="form-control" value="{{ event.name }}" disabled>
+                        </div>
+                        {% elif lead %}
+                        <!-- From lead: optional to link to project -->
+                        <input type="hidden" name="lead_id" value="{{ lead.id }}">
+                        <div class="mb-3">
+                            <label for="event_id" class="form-label">Projeto (opcional - pode ligar depois)</label>
+                            <select class="form-select" id="event_id" name="event_id">
+                                <option value="">Nenhum (reunião de qualificação)</option>
+                                {% for evt in all_events %}
+                                <option value="{{ evt.id }}">{{ evt.name }} ({{ evt.event_date }})</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Deixe vazio se ainda não converteu o lead em projeto</small>
+                        </div>
+                        {% else %}
+                        <!-- No context: must select -->
+                        <div class="mb-3">
+                            <label for="event_id" class="form-label">Projeto <span class="text-danger">*</span></label>
+                            <select class="form-select" id="event_id" name="event_id" required>
+                                <option value="">Selecionar projeto...</option>
+                                {% for evt in all_events %}
+                                <option value="{{ evt.id }}">{{ evt.name }} ({{ evt.event_date }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+
+                        <!-- Date and Time -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="meeting_date" class="form-label">Data <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="meeting_date" name="meeting_date" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="meeting_time" class="form-label">Hora</label>
+                                    <input type="time" class="form-control" id="meeting_time" name="meeting_time" value="10:00">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Meeting Type and Location -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="meeting_type" class="form-label">Tipo de Reunião</label>
+                                    <select class="form-select" id="meeting_type" name="meeting_type">
+                                        <option value="presencial">Presencial</option>
+                                        <option value="videochamada" selected>Videochamada</option>
+                                        <option value="telefonema">Telefonema</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="location" class="form-label">Link da Videochamada / Localização</label>
+                                    <input type="text" class="form-control" id="location" name="location"
+                                           placeholder="Ex: https://zoom.us/j/123... ou morada física">
+                                    <small class="text-muted">
+                                        <i class="bi bi-info-circle"></i>
+                                        Para videochamadas: Link Zoom será criado automaticamente se configurado.
+                                        Senão, cole o link aqui.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Participants -->
+                        <div class="mb-3">
+                            <label for="participants" class="form-label">Participantes</label>
+                            <input type="text" class="form-control" id="participants" name="participants"
+                                   value="{% if lead %}{{ lead.client_name }} ({{ lead.client_email }}){% endif %}"
+                                   placeholder="Ex: Maria Silva, João Santos">
+                        </div>
+
+                        <!-- Agenda/Notes -->
+                        <div class="mb-3">
+                            <label for="agenda" class="form-label">Agenda / Objetivos</label>
+                            <textarea class="form-control" id="agenda" name="agenda" rows="4"
+                                      placeholder="Ex: Discutir detalhes do evento, confirmar orçamento...">{% if lead and lead.message %}Discussão sobre: {{ lead.message }}{% endif %}</textarea>
+                        </div>
+
+                        <!-- Alert -->
+                        <div id="meetingAlert" class="alert d-none" role="alert"></div>
+
+                        <!-- Buttons -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-calendar-check"></i> Criar Reunião
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Set default date to tomorrow
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.getElementById('meeting_date');
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    dateInput.value = tomorrow.toISOString().split('T')[0];
+    dateInput.min = new Date().toISOString().split('T')[0]; // Cannot select past dates
+});
+
+function submitMeeting(event) {
+    event.preventDefault();
+
+    const form = document.getElementById('meetingForm');
+    const alertDiv = document.getElementById('meetingAlert');
+    const submitBtn = event.submitter;
+    const originalText = submitBtn.innerHTML;
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>A criar...';
+
+    const formData = new FormData(form);
+
+    fetch('/planner/api/meetings/create', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alertDiv.className = 'alert alert-success';
+            alertDiv.innerHTML = `<i class="bi bi-check-circle"></i> ${data.message}`;
+            alertDiv.classList.remove('d-none');
+
+            // Redirect back to lead or event
+            setTimeout(() => {
+                const leadId = document.querySelector('input[name="lead_id"]')?.value;
+                const eventId = formData.get('event_id');
+
+                if (leadId) {
+                    window.location.href = `/planner/leads/${leadId}`;
+                } else if (eventId) {
+                    window.location.href = `/planner/events/${eventId}`;
+                } else if (data.meeting_id) {
+                    window.location.href = `/planner/meetings/${data.meeting_id}/detail`;
+                } else {
+                    window.location.href = '/planner/meetings';
+                }
+            }, 1500);
+        } else {
+            alertDiv.className = 'alert alert-danger';
+            alertDiv.innerHTML = `<i class="bi bi-x-circle"></i> Erro: ${data.error}`;
+            alertDiv.classList.remove('d-none');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alertDiv.className = 'alert alert-danger';
+        alertDiv.innerHTML = `<i class="bi bi-x-circle"></i> Erro ao criar reunião.`;
+        alertDiv.classList.remove('d-none');
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    });
+}
+</script>
+{% endblock %}

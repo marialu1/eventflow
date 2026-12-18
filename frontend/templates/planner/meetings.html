@@ -1,0 +1,944 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Meeting Notes{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-journal-text"></i> Meeting Notes & AI Assistant</h2>
+            <p class="text-muted">Upload meeting notes and let AI extract action items and propose tasks</p>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-planner" data-bs-toggle="modal" data-bs-target="#uploadNotesModal">
+                <i class="bi bi-upload"></i> Upload Meeting Notes
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Total Meetings</h6>
+                            <h3 class="mb-0">{{ meetings|length }}</h3>
+                        </div>
+                        <i class="bi bi-journal-text text-planner" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Processed</h6>
+                            <h3 class="mb-0">{{ meetings|selectattr('processed')|list|length }}</h3>
+                        </div>
+                        <i class="bi bi-robot text-success" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Task Proposals</h6>
+                            <h3 class="mb-0">{{ meetings|sum(attribute='task_proposals_count') }}</h3>
+                        </div>
+                        <i class="bi bi-lightbulb text-warning" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Tasks Created</h6>
+                            <h3 class="mb-0">{{ meetings|sum(attribute='approved_proposals_count') }}</h3>
+                        </div>
+                        <i class="bi bi-check-circle text-success" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Meetings List -->
+    <div class="card">
+        <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="bi bi-list"></i> Recent Meetings</h5>
+        </div>
+        <div class="card-body">
+            {% if meetings %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Meeting</th>
+                            <th>Event</th>
+                            <th>Type</th>
+                            <th>AI Status</th>
+                            <th>Proposals</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for meeting in meetings %}
+                        <tr>
+                            <td>
+                                <strong>{{ meeting.title }}</strong>
+                                {% if meeting.meeting_date %}
+                                <br><small class="text-muted">
+                                    <i class="bi bi-calendar"></i> {{ meeting.meeting_date }}
+                                </small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if meeting.event_id %}
+                                <span class="badge bg-secondary">Event #{{ meeting.event_id }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if meeting.meeting_type %}
+                                <span class="badge badge-planner">{{ meeting.meeting_type }}</span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if meeting.processed %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle"></i> Processed
+                                </span>
+                                {% elif meeting.processing_error %}
+                                <span class="badge bg-danger">
+                                    <i class="bi bi-x-circle"></i> Error
+                                </span>
+                                {% else %}
+                                <span class="badge bg-warning">
+                                    <i class="bi bi-clock"></i> Pending
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ meeting.task_proposals_count }}</strong> proposals
+                                <br><small class="text-success">
+                                    {{ meeting.approved_proposals_count }} approved
+                                </small>
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    {{ meeting.created_at|format_datetime('%d %b %Y, %H:%M') }}
+                                </small>
+                            </td>
+                            <td>
+                                <a href="/planner/meetings/{{ meeting.id }}/detail" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-journal-x" style="font-size: 4rem; color: #ccc;"></i>
+                <p class="text-muted mt-3 mb-2">No meeting notes yet</p>
+                <p class="text-muted mb-4">Upload your first meeting notes to get AI-powered task suggestions</p>
+                <button class="btn btn-planner" data-bs-toggle="modal" data-bs-target="#uploadNotesModal">
+                    <i class="bi bi-upload"></i> Upload Meeting Notes
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Upload Notes Modal -->
+<div class="modal fade" id="uploadNotesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="uploadForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-upload"></i> Upload Meeting Notes
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="eventSelect" class="form-label">Event <span class="text-danger">*</span></label>
+                        <select class="form-select" id="eventSelect" required>
+                            <option value="">Select event...</option>
+                            {% for event in events %}
+                            <option value="{{ event.id }}">{{ event.name }} - {{ event.event_date }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="meetingTitle" class="form-label">Meeting Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="meetingTitle"
+                               placeholder="e.g., Client Meeting - Venue Discussion" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="meetingType" class="form-label">Meeting Type</label>
+                            <select class="form-select" id="meetingType">
+                                <option value="">Select type...</option>
+                                <option value="client">Client Meeting</option>
+                                <option value="vendor">Vendor Meeting</option>
+                                <option value="internal">Internal Planning</option>
+                                <option value="site_visit">Site Visit</option>
+                                <option value="planning">Planning Session</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="meetingDate" class="form-label">Meeting Date</label>
+                            <input type="date" class="form-control" id="meetingDate">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="rawNotes" class="form-label">Meeting Notes <span class="text-danger">*</span></label>
+                        <div class="mb-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="useTemplate()">
+                                <i class="bi bi-file-text"></i> Use Structured Template
+                            </button>
+                        </div>
+                        <textarea class="form-control" id="rawNotes" rows="15"
+                                  placeholder="Paste your meeting notes here or click 'Use Structured Template' for guidance..." required></textarea>
+                        <small class="text-muted">
+                            <i class="bi bi-lightbulb"></i> Use the template for complete event planning or write free-form notes
+                        </small>
+                    </div>
+
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-robot"></i> <strong>AI Processing</strong>
+                        <p class="mb-0 small">Caroline AI will analyze your notes and extract action items, decisions, and concerns. She'll also propose tasks that you can approve with one click!</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-planner" id="processBtn">
+                        <i class="bi bi-robot"></i> Process with AI
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Processing Modal (shows during AI processing) -->
+<div class="modal fade" id="processingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-5">
+                <div class="spinner-border text-planner mb-3" role="status" style="width: 3rem; height: 3rem;">
+                    <span class="visually-hidden">Processing...</span>
+                </div>
+                <h5>Caroline is analyzing your meeting notes...</h5>
+                <p class="text-muted mb-0">This may take 10-30 seconds</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Pre-select event from URL parameter
+const urlParams = new URLSearchParams(window.location.search);
+const eventIdParam = urlParams.get('event');
+if (eventIdParam) {
+    document.getElementById('eventSelect').value = eventIdParam;
+    // Auto-open the modal
+    const uploadModal = new bootstrap.Modal(document.getElementById('uploadNotesModal'));
+    uploadModal.show();
+}
+
+document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const eventId = document.getElementById('eventSelect').value;
+    const title = document.getElementById('meetingTitle').value;
+    const meetingType = document.getElementById('meetingType').value;
+    const meetingDate = document.getElementById('meetingDate').value;
+    const rawNotes = document.getElementById('rawNotes').value;
+
+    if (!eventId || !title || !rawNotes) {
+        alert('Please fill in all required fields');
+        return;
+    }
+
+    // Hide upload modal, show processing modal
+    bootstrap.Modal.getInstance(document.getElementById('uploadNotesModal')).hide();
+    const processingModal = new bootstrap.Modal(document.getElementById('processingModal'));
+    processingModal.show();
+
+    try {
+        const response = await fetch('/planner/meetings/process', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                event_id: parseInt(eventId),
+                title: title,
+                raw_notes: rawNotes,
+                meeting_type: meetingType || null,
+                meeting_date: meetingDate || null
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            // Redirect to meeting detail page
+            window.location.href = `/planner/meetings/${result.meeting_id}/detail`;
+        } else {
+            processingModal.hide();
+            alert('Error processing notes: ' + result.error);
+        }
+    } catch (error) {
+        processingModal.hide();
+        alert('Error uploading meeting notes: ' + error.message);
+    }
+});
+
+// Use structured template
+function useTemplate() {
+    const template = `═══════════════════════════════════════════════════════════════════
+📋 PLANEAMENTO COMPLETO DE EVENTO - EventFlow
+═══════════════════════════════════════════════════════════════════
+
+📅 DATA DA REUNIÃO: [DD/MM/YYYY]
+👥 PARTICIPANTES: [Nome Cliente 1, Nome Cliente 2]
+⏰ HORA DA REUNIÃO: [HH:MM]
+
+═══════════════════════════════════════════════════════════════════
+1️⃣ INFORMAÇÕES DO CLIENTE
+═══════════════════════════════════════════════════════════════════
+Nome Completo do Cliente 1:
+Email:
+Telefone/WhatsApp:
+NIF:
+Morada Completa:
+
+Nome Completo do Cliente 2 (se aplicável):
+Email:
+Telefone/WhatsApp:
+NIF:
+
+═══════════════════════════════════════════════════════════════════
+2️⃣ INFORMAÇÕES DO EVENTO
+═══════════════════════════════════════════════════════════════════
+Tipo de Evento: [Casamento/Aniversário/Batizado/Comunhão/Corporativo/Outro]
+Data Pretendida: [DD/MM/YYYY ou período (ex: Junho 2026)]
+Data Flexível?: [Sim/Não]
+Opções de data alternativas:
+
+Hora do Evento: [HH:MM - HH:MM]
+Duração Estimada: [ex: 6 horas, dia todo, etc.]
+
+Local/Venue: [Nome do local ou "A definir"]
+Cidade/Região:
+Tipo de espaço preferido: [Interior/Exterior/Ambos/Quinta/Hotel/Restaurante/etc.]
+
+Número de Convidados: [Estimativa]
+   Adultos:
+   Crianças:
+   Confirmados até agora:
+
+Orçamento Total: [€ XXX ou range €XXX - €YYY]
+Distribuição prevista:
+   Venue: €
+   Catering: €
+   Fotografia: €
+   Decoração: €
+   Outros: €
+
+Estilo/Tema do Evento:
+Cores Principais:
+Inspirações (Pinterest/Instagram):
+Ambiente desejado: [Formal/Informal/Elegante/Rústico/Moderno/etc.]
+
+═══════════════════════════════════════════════════════════════════
+3️⃣ DECISÕES JÁ TOMADAS
+═══════════════════════════════════════════════════════════════════
+✅ DECISÃO:
+   Razão:
+   Data da decisão:
+
+✅ DECISÃO:
+   Razão:
+   Data da decisão:
+
+═══════════════════════════════════════════════════════════════════
+4️⃣ FORNECEDORES & SERVIÇOS NECESSÁRIOS
+═══════════════════════════════════════════════════════════════════
+
+🏛️ VENUE/LOCAL
+──────────────
+Nome do local:
+Contacto:
+Email:
+Telefone:
+Morada completa:
+Capacidade:
+Preço por pessoa/fixo: €
+Sinal pago: € [Data:]
+Falta pagar: € [Data limite:]
+Visita agendada: [Data]
+Contrato assinado: [Sim/Não]
+Status: [Confirmado/A confirmar/Opções a visitar]
+Notas:
+
+
+🍽️ CATERING & BEBIDAS
+──────────────────────
+Empresa/Chef:
+Contacto:
+Email:
+Telefone:
+Tipo de serviço: [Buffet/Menu Sentado/Cocktail/Food Stations/BBQ]
+Nº de pessoas para catering:
+Menu escolhido:
+   Entradas:
+   Prato Principal:
+   Sobremesa:
+   Vegetariano/Vegan:
+   Menu criança:
+
+Restrições alimentares:
+   Alergias:
+   Intolerâncias:
+   Religiosas:
+
+Bebidas incluídas: [Bar aberto/Limitado/Por consumo]
+Tipos de bebida:
+   Cocktail de boas-vindas:
+   Vinho:
+   Cerveja:
+   Soft drinks:
+   Bar premium:
+
+Bolo: [Incluído no catering/Fornecedor separado]
+Degustação agendada: [Data]
+Preço: € [Por pessoa/Total]
+Sinal: € [Data pago:]
+Status: [Confirmado/Proposta/A decidir]
+Notas:
+
+
+📸 FOTOGRAFIA & VÍDEO
+────────────────────
+FOTÓGRAFO:
+Nome:
+Contacto:
+Email:
+Instagram/Portfolio:
+Estilo: [Reportagem/Posado/Natural/Artístico/etc.]
+Cobertura: [Número de horas]
+   Início: [Preparativos/Cerimónia/Cocktail]
+   Fim: [Após jantar/Festa completa]
+Package inclui:
+   Nº fotos editadas:
+   Álbum:
+   Pen:
+   Online gallery:
+Segunda Câmara: [Sim/Não]
+Preço: €
+Sinal: € [Data:]
+Reunião pré-evento: [Data]
+Status: [Confirmado/Proposta/A decidir]
+
+VÍDEO/VIDEÓGRAFO:
+Nome:
+Contacto:
+Tipo: [Highlights/Filme completo/Drone/etc.]
+Duração do vídeo final:
+Músic
+
+a:
+Preço: €
+Status:
+Notas:
+
+
+🎵 MÚSICA & ENTRETENIMENTO
+──────────────────────────
+DJ/BANDA:
+Nome:
+Contacto:
+Tipo: [DJ/Banda ao vivo/Ambos]
+Estilo musical:
+   Cerimónia:
+   Cocktail:
+   Jantar:
+   Festa:
+Equipamento incluído: [Som/Luzes/Efeitos]
+Horas de atuação:
+Primeira Dança: [Música escolhida]
+Lista de músicas obrigatórias:
+Lista de músicas proibidas:
+Preço: €
+Status:
+
+CERIMÓNIA (se aplicável):
+Música de entrada:
+Durante cerimónia:
+Música de saída:
+Músico ao vivo: [Violino/Piano/Harpa/etc.]
+Status:
+
+ANIMAÇÃO EXTRA:
+Photobooth: [Sim/Não - Fornecedor:]
+Fogo de artifício: [Sim/Não]
+Dança de abertura: [Coreografia]
+Surpresas:
+Outros:
+
+
+💐 DECORAÇÃO & FLORES
+─────────────────────
+DECORADOR/FLORIST:
+Nome:
+Contacto:
+Estilo: [Rústico/Elegante/Minimalista/Luxuoso/Boho/etc.]
+Cores principais:
+Flores preferidas:
+Flores a evitar:
+
+CERIMÓNIA:
+Arco/backdrop:
+Cadeiras:
+Corredor/Tapete:
+Pétalas:
+
+RECEÇÃO/COCKTAIL:
+Mesas altas:
+Lounge area:
+Centros de mesa:
+Flores:
+
+JANTAR:
+Mesas (nº e tipo):
+Toalhas:
+Cadeiras (tipo/fitas):
+Centros de mesa:
+Velas:
+Guardanapos:
+Louça/copos:
+Detalhes:
+
+EXTRAS:
+Iluminação especial:
+Tenda/chapitéu:
+Aquecedores/ar condicionado:
+Plano de mesa (Seating chart):
+Lembranças/favors:
+
+Montagem: [Véspera/Dia - Hora:]
+Desmontagem: [Dia seguinte - Hora:]
+Preço total: €
+Status:
+Notas:
+
+
+💌 CONVITES & PAPELARIA
+───────────────────────
+DESIGNER/EMPRESA:
+Nome:
+Contacto:
+Estilo gráfico:
+Cores:
+Font/Tipografia:
+
+SAVE THE DATE:
+Quantidade:
+Formato: [Digital/Físico/Ambos]
+Envio previsto: [Data]
+Status:
+
+CONVITES PRINCIPAIS:
+Quantidade:
+Informação a incluir:
+Envelope:
+Formato: [Clássico/Moderno/Criativo]
+Produção: [Data]
+Envio: [Data - 2-3 meses antes]
+Status:
+
+OUTRAS PAPELARIAS:
+Menu de mesa:
+Plano de mesa:
+Placas direcionais:
+Números de mesa:
+Programa cerimónia:
+Livro de visitas:
+Tags lembranças:
+
+Preço total: €
+Status:
+
+
+🎂 BOLO & SOBREMESAS
+────────────────────
+CAKE DESIGNER/PASTELARIA:
+Nome:
+Contacto:
+Tipo de bolo:
+Sabores:
+   Piso 1:
+   Piso 2:
+   Piso 3:
+Decoração:
+Serve: [Nº pessoas]
+Bolo falso/estrutura:
+Doces extra:
+   Cupcakes:
+   Macarons:
+   Mesa de doces:
+   Candy bar:
+Degustação: [Data]
+Entrega: [Data e hora]
+Preço: €
+Status:
+
+
+🚗 TRANSPORTES
+──────────────
+CLIENTE(S):
+Tipo: [Carro clássico/Moderno/Limousine/Outro]
+Empresa:
+De: [Morada]
+Para: [Local evento]
+Hora pick-up:
+Decoração do carro:
+Preço: €
+Status:
+
+CONVIDADOS:
+Transfer necessário: [Sim/Não]
+De onde:
+Quantas pessoas:
+Autocarro/Shuttle:
+Empresa:
+Preço: €
+Status:
+
+
+🏨 ALOJAMENTO
+─────────────
+Hotel(s) reservado(s):
+Nome:
+Contacto:
+Quartos reservados:
+   Casal:
+   Duplos:
+   Singles:
+Check-in: [Data]
+Check-out: [Data]
+Acordo/desconto grupo:
+Preço por quarto: €
+Quem paga: [Cliente/Convidados]
+Welcome bag nos quartos: [Sim/Não - Conteúdo:]
+Status:
+
+
+👗 STYLING & BELEZA
+───────────────────
+NOIVA/CLIENTE 1:
+Cabelo:
+   Profissional:
+   Contacto:
+   Trial: [Data]
+   Dia do evento: [Hora]
+   Preço: €
+
+Maquilhagem:
+   Profissional:
+   Contacto:
+   Trial: [Data]
+   Dia: [Hora]
+   Preço: €
+
+Manicure/Unhas:
+   Data:
+   Preço: €
+
+NOIVO/CLIENTE 2:
+Barbeiro:
+   Data/Hora:
+
+DAMAS DE HONOR/PADRINHOS:
+Serviços incluídos:
+Preço por pessoa: €
+
+Status geral:
+
+
+👔 ROUPA & ACESSÓRIOS
+─────────────────────
+NOIVA/CLIENTE 1:
+Vestido:
+   Atelier/Loja:
+   Contacto:
+   Modelo:
+   Provas: [Datas]
+   Última prova: [Data]
+   Recolha: [Data]
+   Preço: €
+
+Sapatos:
+Véu:
+Acessórios:
+Lingerie:
+Joias:
+
+NOIVO/CLIENTE 2:
+Fato:
+   Loja:
+   Modelo/Cor:
+   Prova: [Data]
+   Preço: €
+
+Sapatos:
+Gravata/Laço:
+Relógio:
+Botão de lapela:
+
+Status:
+
+
+💍 ALIANÇAS & JÓIAS
+───────────────────
+OURIVES:
+Nome:
+Contacto:
+Modelo aliança 1:
+Modelo aliança 2:
+Material:
+Gravação interior:
+Data encomenda:
+Data recolha:
+Preço: €
+Status:
+
+Anel noivado (se aplicável):
+Outras jóias:
+
+
+⛪ CERIMÓNIA RELIGIOSA/CIVIL
+────────────────────────────
+Tipo: [Religiosa/Civil/Simbólica]
+Local:
+Morada:
+Oficiante:
+Contacto:
+Data: [DD/MM/YYYY]
+Hora: [HH:MM]
+Duração:
+
+Documentação necessária:
+   [Lista de docs]
+   Status:
+
+Ensaio: [Data]
+
+Leituras:
+Músicas:
+Programa da cerimónia:
+
+Preço: €
+Status:
+
+
+👶 KIDS & BABYSITTING
+─────────────────────
+Nº de crianças esperadas:
+Idades:
+
+Serviços para crianças:
+   Babysitter/Animador:
+   Empresa:
+   Nº de monitores:
+   Atividades:
+   Espaço dedicado:
+   Menu infantil:
+   Lembranças crianças:
+
+Preço: €
+Status:
+
+
+📋 COORDENAÇÃO/WEDDING PLANNER
+──────────────────────────────
+Serviço: [Day-of/Parcial/Completo]
+Equipa no dia:
+   Coordenador principal:
+   Assistentes:
+Reuniões planeamento:
+Timeline detalhada:
+Gestão fornecedores:
+Ensaio geral: [Data]
+Preço: €
+Status:
+
+
+🎁 LEMBRANÇAS/FAVORS
+────────────────────
+Tipo:
+Fornecedor:
+Quantidade:
+Personalização:
+Embalagem:
+Mensagem/tag:
+Preço unitário: €
+Preço total: €
+Status:
+
+
+📜 LEGAL & SEGUROS
+──────────────────
+Seguro do evento:
+   Empresa:
+   Cobertura:
+   Preço: €
+
+Licenças necessárias:
+   Música até tarde:
+   Fogo artifício:
+   Outras:
+
+Contratos assinados:
+   [Lista de fornecedores]
+
+Status:
+
+
+💆 SPA & WELLNESS (PRÉ-EVENTO)
+──────────────────────────────
+Spa day:
+   Local:
+   Data:
+   Serviços:
+   Preço: €
+
+Tratamentos:
+Status:
+
+
+🎊 EXTRAS & OUTROS SERVIÇOS
+───────────────────────────
+Livestream/Transmissão online:
+   Plataforma:
+   Técnico:
+   Preço: €
+
+Segurança:
+   Nº seguranças:
+   Empresa:
+   Preço: €
+
+Estacionamento:
+   Valet:
+   Sinalização:
+
+Welcome drinks chegada:
+After party/Day after:
+Brunch dia seguinte:
+Vouchers táxi:
+
+Outros serviços não listados:
+
+
+═══════════════════════════════════════════════════════════════════
+5️⃣ TAREFAS URGENTES (PRIORIDADE MÁXIMA)
+═══════════════════════════════════════════════════════════════════
+🚨 URGENTE até [DATA]:
+   Descrição:
+   Quem faz:
+   Porquê urgente:
+
+🚨 URGENTE até [DATA]:
+   Descrição:
+   Quem faz:
+
+
+═══════════════════════════════════════════════════════════════════
+6️⃣ PENDENTES / AGUARDAR DECISÃO DO CLIENTE
+═══════════════════════════════════════════════════════════════════
+❓ Cliente precisa decidir:
+   O quê:
+   Até quando:
+   Impacto:
+
+❓ Aguardando resposta de:
+   Fornecedor:
+   Sobre:
+
+❓ Bloqueios/Dependências:
+
+
+═══════════════════════════════════════════════════════════════════
+7️⃣ RED FLAGS / PREOCUPAÇÕES / RISCOS
+═══════════════════════════════════════════════════════════════════
+⚠️ ATENÇÃO:
+   Problema:
+   Impacto:
+   Solução proposta:
+
+⚠️ RISCO:
+   Descrição:
+   Probabilidade: [Alta/Média/Baixa]
+   Plano B:
+
+
+═══════════════════════════════════════════════════════════════════
+8️⃣ PRÓXIMOS PASSOS ESTRATÉGICOS
+═══════════════════════════════════════════════════════════════════
+(Caroline AI vai gerar TIMELINE completa automáticamente)
+
+Próximas ações imediatas:
+□ [AÇÃO] - Quem: [Planner/Cliente] - Quando: [Prazo] - Prioridade: [Alta/Média/Baixa]
+
+═══════════════════════════════════════════════════════════════════
+9️⃣ OBSERVAÇÕES & NOTAS ADICIONAIS
+═══════════════════════════════════════════════════════════════════
+Preferências especiais do cliente:
+
+Pedidos únicos:
+
+Histórias/contexto importante:
+
+Sensibilidades a ter em conta:
+
+Observações do planner:
+
+
+═══════════════════════════════════════════════════════════════════
+🔄 FOLLOW-UP
+═══════════════════════════════════════════════════════════════════
+Próxima Reunião: [DD/MM/YYYY] às [HH:MM]
+Local da reunião:
+Agenda próxima reunião:
+
+═══════════════════════════════════════════════════════════════════`;
+
+    document.getElementById('rawNotes').value = template;
+}
+</script>
+{% endblock %}

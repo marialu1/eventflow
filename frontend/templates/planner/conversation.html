@@ -1,0 +1,177 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Conversation - {{ conversation.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/planner/inbox">Inbox</a></li>
+                    <li class="breadcrumb-item active">{{ conversation.title or "Conversation #" + conversation.id|string }}</li>
+                </ol>
+            </nav>
+            <h2><i class="bi bi-chat-left-text"></i> {{ conversation.title or "Conversation" }}</h2>
+            <p class="text-muted">
+                <i class="bi bi-chat"></i> {{ conversation.message_count }} messages
+                · Started {{ conversation.created_at|format_datetime('%d %B %Y, %H:%M') }}
+            </p>
+        </div>
+        <div class="col-auto">
+            <form method="POST" action="/planner/inbox/{{ conversation.id }}/archive" class="d-inline">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-archive"></i> Archive
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-body">
+                    <!-- Message List -->
+                    <div class="messages-container" style="max-height: 600px; overflow-y: auto;">
+                        {% for msg in messages %}
+                        <div class="message mb-4 {% if msg.role == 'user' %}text-end{% endif %}">
+                            <div class="d-inline-block text-start" style="max-width: 80%;">
+                                {% if msg.role == 'user' %}
+                                <!-- User Message -->
+                                <div class="bg-primary text-white rounded px-3 py-2">
+                                    {{ msg.content|safe }}
+                                </div>
+                                <small class="text-muted mt-1 d-block">
+                                    <i class="bi bi-person"></i> You · {{ msg.created_at|format_datetime('%H:%M') }}
+                                </small>
+                                {% else %}
+                                <!-- Assistant Message -->
+                                <div class="bg-light rounded px-3 py-2">
+                                    {{ msg.content|safe }}
+                                </div>
+                                <small class="text-muted mt-1 d-block">
+                                    <i class="bi bi-robot"></i> Caroline · {{ msg.created_at|format_datetime('%H:%M') }}
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Send New Message -->
+                    <div class="mt-4 pt-3 border-top">
+                        <h6 class="mb-3"><i class="bi bi-chat-left-text"></i> Send Message to Caroline</h6>
+                        <form method="POST" action="/planner/inbox/{{ conversation.id }}/messages" id="messageForm">
+                            <div class="mb-3">
+                                <textarea
+                                    class="form-control"
+                                    name="message"
+                                    id="messageInput"
+                                    rows="3"
+                                    placeholder="Type your message to Caroline AI..."
+                                    required></textarea>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle"></i> Caroline has access to all your event data and can help with tasks, analysis, and recommendations
+                                </small>
+                                <button type="submit" class="btn btn-planner" id="sendButton">
+                                    <i class="bi bi-send"></i> Send Message
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Action Buttons -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="mb-3"><i class="bi bi-lightning-charge"></i> Quick Actions</h6>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary btn-sm text-start" onclick="fillMessage('Analisa o progresso de todos os meus eventos')">
+                            <i class="bi bi-graph-up"></i> Analyze All Events Progress
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm text-start" onclick="fillMessage('Lista todos os pedidos de clientes pendentes')">
+                            <i class="bi bi-chat-square-dots"></i> Show Pending Client Requests
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm text-start" onclick="fillMessage('Que tarefas críticas preciso de completar esta semana?')">
+                            <i class="bi bi-list-check"></i> Critical Tasks This Week
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm text-start" onclick="fillMessage('Mostra notificações recentes')">
+                            <i class="bi bi-bell"></i> Show Recent Notifications
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Fill message input with quick action text
+function fillMessage(text) {
+    const messageInput = document.getElementById('messageInput');
+    if (messageInput) {
+        messageInput.value = text;
+        messageInput.focus();
+        // Scroll to form
+        messageInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+// Auto-scroll to bottom of messages
+function scrollToBottom() {
+    const messagesContainer = document.querySelector('.messages-container');
+    if (messagesContainer) {
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+}
+
+// Handle form submission with loading state
+document.addEventListener('DOMContentLoaded', function() {
+    // Scroll to bottom on page load
+    scrollToBottom();
+
+    const form = document.getElementById('messageForm');
+    const sendButton = document.getElementById('sendButton');
+    const messageInput = document.getElementById('messageInput');
+
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            // Show loading state
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending...';
+
+            // Clear input (will be restored on reload)
+            const originalMessage = messageInput.value;
+
+            // Note: Form will submit normally, causing page reload
+            // The message will appear after reload
+        });
+    }
+
+    // Keyboard shortcut: Ctrl+Enter to send
+    if (messageInput) {
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                e.preventDefault();
+                form.submit();
+            }
+        });
+    }
+
+    // Auto-resize textarea
+    if (messageInput) {
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+    }
+});
+</script>
+{% endblock %}

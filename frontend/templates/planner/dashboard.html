@@ -1,0 +1,595 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-speedometer2"></i> Planner Dashboard</h2>
+            <p class="text-muted">Welcome back, {{ planner.name }}! Here's your overview.</p>
+        </div>
+        <div class="col-auto">
+            <a href="/planner/projects/create" class="btn btn-planner">
+                <i class="bi bi-plus-circle"></i> Criar Novo Projeto
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <a href="/planner/events" class="text-decoration-none">
+                <div class="card stat-card h-100 hover-lift">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Total Events</h6>
+                                <h2 class="mb-0 text-dark">{{ stats.total_events }}</h2>
+                            </div>
+                            <div class="text-planner" style="font-size: 2.5rem;">
+                                <i class="bi bi-calendar-event"></i>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-arrow-up text-success"></i> {{ stats.upcoming_events }} upcoming
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="/planner/events" class="text-decoration-none">
+                <div class="card stat-card h-100 hover-lift">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Active Tasks</h6>
+                                <h2 class="mb-0 text-dark">{{ stats.pending_tasks }}</h2>
+                            </div>
+                            <div class="text-info" style="font-size: 2.5rem;">
+                                <i class="bi bi-list-check"></i>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            {{ stats.completed_tasks }} completed | {{ stats.total_tasks }} total
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="/planner/vendors" class="text-decoration-none">
+                <div class="card stat-card h-100 hover-lift">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Vendors</h6>
+                                <h2 class="mb-0 text-dark">{{ stats.total_vendors }}</h2>
+                            </div>
+                            <div class="text-success" style="font-size: 2.5rem;">
+                                <i class="bi bi-shop"></i>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-clock-history text-warning"></i> {{ stats.pending_bookings }} pending bookings
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="/planner/calendar" class="text-decoration-none">
+                <div class="card stat-card h-100 hover-lift">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-1">Upcoming Soon</h6>
+                                <h2 class="mb-0 text-dark">{{ stats.upcoming_soon }}</h2>
+                            </div>
+                            <div class="text-warning" style="font-size: 2.5rem;">
+                                <i class="bi bi-calendar-week"></i>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            Events in next 30 days
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Events & Analytics -->
+        <div class="col-md-8">
+            <!-- Recent Events -->
+            <div class="card mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-calendar-event"></i> Recent Events</h5>
+                    <a href="/planner/events" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if events_data %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Event</th>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Budget</th>
+                                    <th>Progress</th>
+                                    <th>Details</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in events_data %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.event.name }}</strong>
+                                        {% if item.event.venue_name %}
+                                        <br><small class="text-muted">
+                                            <i class="bi bi-geo-alt"></i> {{ item.event.venue_name }}
+                                        </small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {{ item.event.event_date|format_date }}
+                                        {% if item.days_until is not none %}
+                                        <br>
+                                        {% if item.days_until < 0 %}
+                                        <span class="badge bg-secondary">Past</span>
+                                        {% elif item.days_until == 0 %}
+                                        <span class="badge bg-danger">Today!</span>
+                                        {% elif item.days_until <= 7 %}
+                                        <span class="badge bg-warning">{{ item.days_until }} days</span>
+                                        {% else %}
+                                        <span class="badge bg-info">{{ item.days_until }} days</span>
+                                        {% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-planner">{{ item.event.event_type or 'other' }}</span>
+                                    </td>
+                                    <td>
+                                        {% if item.event.budget %}
+                                        <strong class="text-success">€{{ item.event.budget }}</strong>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar {% if item.task_stats.progress == 100 %}bg-success{% elif item.task_stats.progress > 50 %}bg-info{% else %}bg-warning{% endif %}"
+                                                 role="progressbar"
+                                                 style="width: {{ item.task_stats.progress }}%">
+                                                {{ item.task_stats.progress }}%
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">{{ item.task_stats.completed }}/{{ item.task_stats.total }} tasks</small>
+                                    </td>
+                                    <td>
+                                        <i class="bi bi-shop text-success"></i> {{ item.vendor_count }}
+                                        <i class="bi bi-people text-info ms-2"></i> {{ item.guest_count }}
+                                    </td>
+                                    <td>
+                                        <a href="/planner/events/{{ item.event.id }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-calendar-x" style="font-size: 3rem; color: #ccc;"></i>
+                        <p class="text-muted mt-3">Ainda não tens projetos</p>
+                        <a href="/planner/projects/create" class="btn btn-planner">Criar Primeiro Projeto</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Urgent Alerts -->
+        <div class="col-md-4">
+            <!-- Urgent Alerts -->
+            <div class="card">
+                <div class="card-header {% if stats.urgent_tasks > 0 %}bg-danger{% else %}bg-success{% endif %} text-white">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Urgent Alerts</h5>
+                </div>
+                <div class="card-body p-2">
+                    {% if stats.urgent_tasks > 0 %}
+                    <div class="alert alert-warning mb-2 py-2 px-2" style="font-size: 0.85rem;">
+                        <i class="bi bi-exclamation-triangle"></i> <strong>{{ stats.urgent_tasks }}</strong> urgent task{{ 's' if stats.urgent_tasks != 1 }}
+                    </div>
+
+                    {% if events_with_urgent_tasks %}
+                    {% set urgent_list = events_with_urgent_tasks|list %}
+                    {% for item in urgent_list %}
+                        {% if loop.index <= 3 %}
+                        <div class="border-start border-danger border-3 ps-2 mb-2 pb-2" style="border-left-width: 3px !important;">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <small class="fw-bold d-block mb-1">{{ item.event.name }}</small>
+                                    {% for task in item.tasks %}
+                                        {% if loop.index == 1 %}
+                                        <small class="text-muted d-block" style="font-size: 0.75rem;">
+                                            <i class="bi bi-dot"></i> {{ task.title }}
+                                            {% if task.due_date %}<span class="text-danger ms-1">{{ task.due_date|format_date('%d %b') }}</span>{% endif %}
+                                        </small>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if item.tasks|length > 1 %}
+                                    <small class="text-muted" style="font-size: 0.7rem;">
+                                        +{{ item.tasks|length - 1 }} more
+                                    </small>
+                                    {% endif %}
+                                </div>
+                                <a href="/planner/events/{{ item.event.id }}" class="btn btn-sm btn-link text-danger p-0 ms-2" title="View event">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if urgent_list|length > 3 %}
+                    <div class="text-center">
+                        <a href="/planner/events" class="btn btn-sm btn-link text-muted p-0" style="font-size: 0.75rem;">
+                            + {{ urgent_list|length - 3 }} more
+                        </a>
+                    </div>
+                    {% endif %}
+                    {% endif %}
+
+                    {% else %}
+                    <div class="text-center py-3">
+                        <i class="bi bi-check-circle text-success" style="font-size: 2rem;"></i>
+                        <p class="text-muted mt-2 mb-0">All caught up!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics & Insights (Below Recent Events, same width) -->
+    <div class="row g-4 mt-0">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart-fill"></i> Analytics & Insights</h5>
+                    <a href="/planner/analytics" class="btn btn-sm btn-outline-primary">View Full</a>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row g-3">
+                        <!-- Tasks by Status (Pie Chart) -->
+                        <div class="col-md-4">
+                            <div class="chart-container" style="position: relative; height:200px">
+                                <canvas id="tasksStatusChart"></canvas>
+                            </div>
+                            <p class="text-center text-muted small mt-1 mb-0">Tasks by Status</p>
+                        </div>
+
+                        <!-- Tasks by Priority (Doughnut Chart) -->
+                        <div class="col-md-4">
+                            <div class="chart-container" style="position: relative; height:200px">
+                                <canvas id="tasksPriorityChart"></canvas>
+                            </div>
+                            <p class="text-center text-muted small mt-1 mb-0">Tasks by Priority</p>
+                        </div>
+
+                        <!-- Guest RSVPs (Donut Chart) -->
+                        <div class="col-md-4">
+                            <div class="chart-container" style="position: relative; height:200px">
+                                <canvas id="rsvpChart"></canvas>
+                            </div>
+                            <p class="text-center text-muted small mt-1 mb-0">Guest RSVPs</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Event Modal -->
+<div class="modal fade" id="newEventModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" action="/planner/events/create" id="newEventForm">
+                <!-- Hidden field to redirect back to dashboard -->
+                <input type="hidden" name="redirect_to" value="dashboard">
+
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-calendar-plus"></i> Create New Event</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="eventName" class="form-label">Event Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="eventName" name="name"
+                               placeholder="e.g., Wedding Alex & Sam" required autofocus>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="eventDate" class="form-label">Event Date <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="eventDate" name="event_date" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="eventType" class="form-label">Event Type</label>
+                        <select class="form-select" id="eventType" name="event_type">
+                            <option value="">Select type...</option>
+                            <option value="wedding">Wedding</option>
+                            <option value="birthday">Birthday</option>
+                            <option value="corporate">Corporate Event</option>
+                            <option value="conference">Conference</option>
+                            <option value="party">Party</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="venueName" class="form-label">Venue Name</label>
+                        <input type="text" class="form-control" id="venueName" name="venue_name"
+                               placeholder="e.g., Grand Hotel Ballroom">
+                        <small class="text-muted">You can add this later if not confirmed yet</small>
+                    </div>
+
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle"></i> <strong>Quick Tip:</strong> After creating, you'll be able to add tasks, guests, vendors, and more details!
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-planner">
+                        <i class="bi bi-check-circle"></i> Create Event
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Hover effect for clickable stat cards */
+.hover-lift {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    cursor: pointer;
+}
+
+.hover-lift:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+
+/* Ensure text stays dark on hover */
+a.text-decoration-none:hover .text-dark {
+    color: #212529 !important;
+}
+
+/* Add pointer cursor to entire card area */
+.stat-card {
+    cursor: pointer;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+// Fetch analytics data and render charts
+async function loadAnalytics() {
+    try {
+        const response = await fetch('/planner/api/analytics');
+        const data = await response.json();
+
+        if (!data.success) {
+            console.error('Failed to load analytics:', data.error);
+            return;
+        }
+
+        // Chart.js default colors (pink theme)
+        const colors = {
+            primary: '#f06292',
+            success: '#4caf50',
+            warning: '#ff9800',
+            danger: '#f44336',
+            info: '#2196f3',
+            secondary: '#9e9e9e'
+        };
+
+        // 1. Tasks by Status (Pie Chart)
+        new Chart(document.getElementById('tasksStatusChart'), {
+            type: 'pie',
+            data: {
+                labels: ['To Do', 'In Progress', 'Completed'],
+                datasets: [{
+                    data: [
+                        data.tasks_by_status.todo,
+                        data.tasks_by_status.in_progress,
+                        data.tasks_by_status.completed
+                    ],
+                    backgroundColor: [colors.warning, colors.info, colors.success],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Tasks by Priority (Doughnut Chart)
+        new Chart(document.getElementById('tasksPriorityChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Low', 'Medium', 'High', 'Critical'],
+                datasets: [{
+                    data: [
+                        data.tasks_by_priority.low,
+                        data.tasks_by_priority.medium,
+                        data.tasks_by_priority.high,
+                        data.tasks_by_priority.critical
+                    ],
+                    backgroundColor: [colors.secondary, colors.info, colors.warning, colors.danger],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Guest RSVPs (Donut Chart)
+        new Chart(document.getElementById('rsvpChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Confirmed', 'Pending', 'Declined'],
+                datasets: [{
+                    data: [
+                        data.rsvp_stats.confirmed,
+                        data.rsvp_stats.pending,
+                        data.rsvp_stats.declined
+                    ],
+                    backgroundColor: [colors.success, colors.warning, colors.secondary],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 4. Events Timeline (Bar Chart)
+        const monthLabels = Object.keys(data.events_timeline);
+        const monthValues = Object.values(data.events_timeline);
+
+        new Chart(document.getElementById('eventsTimelineChart'), {
+            type: 'bar',
+            data: {
+                labels: monthLabels,
+                datasets: [{
+                    label: 'Events',
+                    data: monthValues,
+                    backgroundColor: colors.primary,
+                    borderColor: colors.primary,
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // 5. Vendor Bookings (Horizontal Bar Chart)
+        new Chart(document.getElementById('vendorStatsChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Inquiry', 'Contacted', 'Quoted', 'Booked', 'Confirmed'],
+                datasets: [{
+                    label: 'Bookings',
+                    data: [
+                        data.vendor_stats.inquiry,
+                        data.vendor_stats.contacted,
+                        data.vendor_stats.quoted,
+                        data.vendor_stats.booked,
+                        data.vendor_stats.confirmed
+                    ],
+                    backgroundColor: [colors.secondary, colors.info, colors.warning, colors.primary, colors.success],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        console.log('✅ Analytics charts loaded successfully');
+
+    } catch (error) {
+        console.error('Error loading analytics:', error);
+    }
+}
+
+// Load charts when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadAnalytics();
+});
+</script>
+{% endblock %}

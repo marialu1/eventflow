@@ -1,0 +1,271 @@
+{% extends "planner/base.html" %}
+
+{% block title %}All Events{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-calendar-event"></i> All Events</h2>
+            <p class="text-muted">Manage and track all your events</p>
+        </div>
+        <div class="col-auto">
+            <a href="/planner/projects/create" class="btn btn-planner">
+                <i class="bi bi-plus-circle"></i> Criar Novo Projeto
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" action="/planner/events" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Filter by Time</label>
+                    <select name="filter" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Events</option>
+                        <option value="upcoming" {% if current_filter == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                        <option value="past" {% if current_filter == 'past' %}selected{% endif %}>Past</option>
+                        <option value="this_month" {% if current_filter == 'this_month' %}selected{% endif %}>This Month</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter by Status</label>
+                    <select name="status_filter" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Statuses</option>
+                        <option value="planning" {% if current_status_filter == 'planning' %}selected{% endif %}>📋 Planning</option>
+                        <option value="ready" {% if current_status_filter == 'ready' %}selected{% endif %}>✅ Ready</option>
+                        <option value="in_progress" {% if current_status_filter == 'in_progress' %}selected{% endif %}>⚡ In Progress</option>
+                        <option value="completed" {% if current_status_filter == 'completed' %}selected{% endif %}>🎉 Completed</option>
+                        <option value="cancelled" {% if current_status_filter == 'cancelled' %}selected{% endif %}>❌ Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter by Type</label>
+                    <select name="type" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Types</option>
+                        {% for event_type in event_types %}
+                        <option value="{{ event_type }}" {% if current_type == event_type %}selected{% endif %}>
+                            {{ event_type|title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <a href="/planner/events" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-x-circle"></i> Clear Filters
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Events Grid -->
+    {% if events_data %}
+    <div class="row g-4">
+        {% for item in events_data %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card event-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title mb-0">{{ item.event.name }}</h5>
+                        {% if item.days_until is not none %}
+                        {% if item.days_until < 0 %}
+                        <span class="badge bg-secondary">Past</span>
+                        {% elif item.days_until == 0 %}
+                        <span class="badge bg-danger">Today!</span>
+                        {% elif item.days_until <= 7 %}
+                        <span class="badge bg-warning">{{ item.days_until }}d</span>
+                        {% else %}
+                        <span class="badge bg-info">{{ item.days_until }}d</span>
+                        {% endif %}
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-2">
+                        {% if item.event.status == 'planning' %}
+                        <span class="badge bg-secondary">📋 Planning</span>
+                        {% elif item.event.status == 'ready' %}
+                        <span class="badge bg-info">✅ Ready</span>
+                        {% elif item.event.status == 'in_progress' %}
+                        <span class="badge bg-warning text-dark">⚡ In Progress</span>
+                        {% elif item.event.status == 'completed' %}
+                        <span class="badge bg-success">🎉 Completed</span>
+                        {% elif item.event.status == 'cancelled' %}
+                        <span class="badge bg-danger">❌ Cancelled</span>
+                        {% endif %}
+                    </div>
+
+                    <p class="text-muted mb-2">
+                        <i class="bi bi-calendar"></i>
+                        {{ item.event.event_date|format_date('%d %B %Y') }}
+                    </p>
+
+                    {% if item.event.venue_name %}
+                    <p class="text-muted mb-2">
+                        <i class="bi bi-geo-alt"></i> {{ item.event.venue_name }}
+                    </p>
+                    {% endif %}
+
+                    <p class="mb-2">
+                        <span class="badge badge-planner">{{ item.event.event_type or 'other' }}</span>
+                    </p>
+
+                    <!-- Progress Bar -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small class="text-muted">Task Progress</small>
+                            <small class="text-muted">{{ item.task_progress }}%</small>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar {% if item.task_progress == 100 %}bg-success{% elif item.task_progress > 50 %}bg-info{% else %}bg-warning{% endif %}"
+                                 style="width: {{ item.task_progress }}%"></div>
+                        </div>
+                        <small class="text-muted">{{ item.completed_tasks }}/{{ item.total_tasks }} tasks completed</small>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="d-flex justify-content-around mb-3 py-2 bg-light rounded">
+                        <div class="text-center">
+                            <i class="bi bi-shop text-success"></i>
+                            <br><strong>{{ item.vendor_count }}</strong>
+                            <br><small class="text-muted">Vendors</small>
+                        </div>
+                        <div class="text-center">
+                            <i class="bi bi-people text-info"></i>
+                            <br><strong>{{ item.guest_count }}</strong>
+                            <br><small class="text-muted">Guests</small>
+                        </div>
+                        <div class="text-center">
+                            <i class="bi bi-list-check text-primary"></i>
+                            <br><strong>{{ item.total_tasks }}</strong>
+                            <br><small class="text-muted">Tasks</small>
+                        </div>
+                    </div>
+
+                    <a href="/planner/events/{{ item.event.id }}" class="btn btn-planner w-100">
+                        <i class="bi bi-eye"></i> View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-calendar-x" style="font-size: 4rem; color: #ccc;"></i>
+            <h4 class="mt-3 mb-2">No events found</h4>
+            <p class="text-muted">
+                {% if current_filter or current_type %}
+                Try different filters or clear them to see all events.
+                {% else %}
+                Start by creating your first event!
+                {% endif %}
+            </p>
+            <button class="btn btn-planner mt-2" data-bs-toggle="modal" data-bs-target="#createEventModal">
+                <i class="bi bi-plus-circle"></i> Create New Event
+            </button>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Create Event Modal -->
+<div class="modal fade" id="createEventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Create New Event</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/planner/events/create">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Event Name *</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Event Date *</label>
+                        <input type="date" name="event_date" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Event Type</label>
+                        <select name="event_type" class="form-select">
+                            <option value="wedding">Wedding</option>
+                            <option value="birthday">Birthday</option>
+                            <option value="corporate">Corporate</option>
+                            <option value="conference">Conference</option>
+                            <option value="party">Party</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Venue/Location</label>
+                        <input type="text" name="venue_name" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-planner">Create Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Add loading state and validation to form submission
+document.querySelector('form[action="/planner/events/create"]').addEventListener('submit', function(e) {
+    const form = this;
+    const nameInput = form.querySelector('input[name="name"]');
+    const dateInput = form.querySelector('input[name="event_date"]');
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    // Validate name
+    if (!nameInput.value.trim()) {
+        e.preventDefault();
+        showToast('Por favor preenche o nome do evento', 'warning');
+        nameInput.focus();
+        return;
+    }
+
+    // Validate date
+    if (!dateInput.value) {
+        e.preventDefault();
+        showToast('Por favor escolhe uma data para o evento', 'warning');
+        dateInput.focus();
+        return;
+    }
+
+    // Check if date is in the past
+    const selectedDate = new Date(dateInput.value);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (selectedDate < today) {
+        const proceed = confirm('A data escolhida já passou. Queres continuar?');
+        if (!proceed) {
+            e.preventDefault();
+            return;
+        }
+    }
+
+    // Add loading state
+    submitBtn.classList.add('btn-loading');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span style="opacity: 0;">Creating...</span>';
+});
+
+// Quick action buttons with loading state
+document.querySelectorAll('[onclick^="openChatWithPrompt"]').forEach(btn => {
+    btn.addEventListener('click', function() {
+        this.classList.add('btn-loading');
+        setTimeout(() => this.classList.remove('btn-loading'), 1000);
+    });
+});
+</script>
+{% endblock %}

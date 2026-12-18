@@ -1,0 +1,802 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Calendar{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/main.min.css" rel="stylesheet">
+<style>
+    .fc {
+        font-size: 0.9rem;
+    }
+
+    .fc-event {
+        cursor: pointer;
+    }
+
+    .fc-event-main {
+        padding: 2px 4px;
+    }
+
+    .event-type-wedding { background-color: #8b5cf6 !important; border-color: #7c3aed !important; }
+    .event-type-birthday { background-color: #10b981 !important; border-color: #059669 !important; }
+    .event-type-corporate { background-color: #3b82f6 !important; border-color: #2563eb !important; }
+    .event-type-party { background-color: #f59e0b !important; border-color: #d97706 !important; }
+    .event-type-meeting { background-color: #6366f1 !important; border-color: #4f46e5 !important; }
+    .event-type-other { background-color: #6b7280 !important; border-color: #4b5563 !important; }
+
+    .meeting-card {
+        transition: all 0.2s;
+    }
+
+    .meeting-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-calendar3"></i> Calendário</h2>
+            <p class="text-muted">Vista completa de eventos, meetings e tarefas</p>
+        </div>
+        <div class="col-auto">
+            <a href="/planner/projects/create" class="btn btn-planner">
+                <i class="bi bi-plus-circle"></i> Criar Novo Projeto
+            </a>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs nav-fill mb-4" id="calendarTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="calendar-tab" data-bs-toggle="tab" data-bs-target="#calendar" type="button" role="tab">
+                <i class="bi bi-calendar-month"></i> Calendário
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="agenda-tab" data-bs-toggle="tab" data-bs-target="#agenda" type="button" role="tab">
+                <i class="bi bi-list-ul"></i> Agenda por Dias
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="calendarTabsContent">
+        <!-- Calendar Tab (Monthly View) -->
+        <div class="tab-pane fade show active" id="calendar" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    <div id="fullCalendar"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agenda Tab (Day/Week View with Time Slots) -->
+        <div class="tab-pane fade" id="agenda" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    <div id="agendaCalendar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ✨ Quick Create Event Modal (Modern & Beautiful) -->
+<div class="modal fade" id="quickCreateModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-gradient" style="background: linear-gradient(135deg, var(--planner-primary) 0%, var(--planner-secondary) 100%);">
+                <h5 class="modal-title text-white">
+                    <i class="bi bi-calendar-plus"></i> Criar Evento Rápido
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="quickCreateForm">
+                    <!-- Event Name -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-pencil"></i> Nome do Evento <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="quickEventName" class="form-control form-control-lg"
+                               placeholder="Ex: Reunião com cliente" required>
+                    </div>
+
+                    <!-- Date & Time Row -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-calendar3"></i> Data <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" id="quickEventDate" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-clock"></i> Hora
+                            </label>
+                            <input type="time" id="quickEventTime" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- Event Type with Color Preview -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-tag"></i> Tipo de Evento
+                        </label>
+                        <select id="quickEventType" class="form-select">
+                            <option value="wedding" data-color="#8b5cf6">💍 Wedding</option>
+                            <option value="birthday" data-color="#10b981">🎂 Birthday</option>
+                            <option value="corporate" data-color="#3b82f6">💼 Corporate</option>
+                            <option value="party" data-color="#f59e0b">🎉 Party</option>
+                            <option value="meeting" data-color="#6366f1">👥 Meeting</option>
+                            <option value="other" data-color="#6b7280">📌 Other</option>
+                        </select>
+                        <!-- Color preview -->
+                        <div class="mt-2">
+                            <small class="text-muted">Preview: </small>
+                            <span id="colorPreview" class="badge px-3 py-2" style="background-color: #8b5cf6;">
+                                <i class="bi bi-circle-fill"></i> Wedding
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Duration -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-hourglass-split"></i> Duração (minutos)
+                        </label>
+                        <input type="number" id="quickEventDuration" class="form-control"
+                               placeholder="60" min="15" step="15" value="60">
+                        <small class="text-muted">Deixe vazio para evento de dia inteiro</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Cancelar
+                </button>
+                <button type="button" class="btn btn-planner" onclick="submitQuickCreate()">
+                    <i class="bi bi-check-circle"></i> Criar Evento
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ✏️ Edit Event Modal (Modern & Beautiful) -->
+<div class="modal fade" id="editEventModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-gradient" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);">
+                <h5 class="modal-title text-white">
+                    <i class="bi bi-pencil-square"></i> Editar Evento
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="editEventForm">
+                    <input type="hidden" id="editEventId">
+
+                    <!-- Event Name -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-pencil"></i> Nome do Evento <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="editEventName" class="form-control form-control-lg" required>
+                    </div>
+
+                    <!-- Event Type -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-tag"></i> Tipo de Evento
+                        </label>
+                        <select id="editEventType" class="form-select">
+                            <option value="wedding">💍 Wedding</option>
+                            <option value="birthday">🎂 Birthday</option>
+                            <option value="corporate">💼 Corporate</option>
+                            <option value="party">🎉 Party</option>
+                            <option value="meeting">👥 Meeting</option>
+                            <option value="other">📌 Other</option>
+                        </select>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="d-flex gap-2 mb-3">
+                        <button type="button" class="btn btn-sm btn-outline-primary flex-fill" onclick="viewEventDetails()">
+                            <i class="bi bi-eye"></i> Ver Detalhes Completos
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteEvent()">
+                            <i class="bi bi-trash"></i> Apagar
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Cancelar
+                </button>
+                <button type="button" class="btn btn-primary" onclick="submitEditEvent()">
+                    <i class="bi bi-check-circle"></i> Guardar Alterações
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<script>
+// Calendar data from backend
+const calendarEvents = {{ calendar_events|safe }};
+
+let fullCalendar;
+let agendaCalendar;
+
+// Prepare events for FullCalendar
+function prepareCalendarEvents() {
+    return calendarEvents.map(event => {
+        const typeClass = `event-type-${event.type || 'other'}`;
+
+        return {
+            id: event.id,
+            title: event.title,
+            start: event.start,
+            end: event.end,
+            url: `/planner/events/${event.id}`,
+            className: typeClass,
+            extendedProps: {
+                type: event.type,
+                venue: event.venue,
+                status: event.status
+            }
+        };
+    });
+}
+
+// Initialize Monthly Calendar
+function initFullCalendar() {
+    const calendarEl = document.getElementById('fullCalendar');
+
+    fullCalendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        editable: true,  // Enable drag & drop
+        selectable: true,  // Enable click to create
+        selectMirror: true,
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,dayGridWeek'
+        },
+        height: 'auto',
+        events: prepareCalendarEvents(),
+
+        // Click on empty slot to create event
+        select: function(info) {
+            createQuickEvent(info.start, info.end, info.allDay);
+            fullCalendar.unselect();
+        },
+
+        eventClick: function(info) {
+            info.jsEvent.preventDefault();
+            // Edit event instead of just navigating
+            editEvent(info.event);
+        },
+
+        // Drag & drop event to change date
+        eventDrop: function(info) {
+            updateEventDate(info.event);
+        },
+
+        // Resize event to change duration
+        eventResize: function(info) {
+            updateEventDate(info.event);
+        },
+        eventContent: function(arg) {
+            let html = '<div class="fc-event-main-frame">';
+            html += '<div class="fc-event-time">' + (arg.timeText || '') + '</div>';
+            html += '<div class="fc-event-title-container">';
+            html += '<div class="fc-event-title">' + arg.event.title + '</div>';
+            if (arg.event.extendedProps.venue) {
+                html += '<div class="fc-event-venue" style="font-size: 0.85em; opacity: 0.8;"><i class="bi bi-geo-alt"></i> ' + arg.event.extendedProps.venue + '</div>';
+            }
+            html += '</div>';
+            html += '</div>';
+            return { html: html };
+        },
+        dayCellDidMount: function(info) {
+            // Highlight today
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const cellDate = new Date(info.date);
+            cellDate.setHours(0, 0, 0, 0);
+
+            if (cellDate.getTime() === today.getTime()) {
+                info.el.style.backgroundColor = '#f0f9ff';
+            }
+        }
+    });
+
+    fullCalendar.render();
+}
+
+// Initialize Agenda Calendar (Time Grid with Slots)
+function initAgendaCalendar() {
+    const agendaEl = document.getElementById('agendaCalendar');
+
+    agendaCalendar = new FullCalendar.Calendar(agendaEl, {
+        initialView: 'timeGridWeek',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'timeGridDay,timeGridWeek'
+        },
+        height: 'auto',
+        editable: true,  // Enable drag & drop
+        selectable: true,  // Enable click to create
+        selectMirror: true,
+        slotMinTime: '08:00:00',
+        slotMaxTime: '22:00:00',
+        slotDuration: '00:30:00',
+        slotLabelInterval: '01:00',
+        allDaySlot: true,
+        nowIndicator: true,
+        events: prepareCalendarEvents(),
+
+        // Click on empty slot to create event
+        select: function(info) {
+            createQuickEvent(info.start, info.end, info.allDay);
+            agendaCalendar.unselect();
+        },
+
+        // Click on existing event to edit
+        eventClick: function(info) {
+            info.jsEvent.preventDefault();
+            editEvent(info.event);
+        },
+
+        // Drag & drop event to change date
+        eventDrop: function(info) {
+            updateEventDate(info.event);
+        },
+
+        // Resize event to change duration
+        eventResize: function(info) {
+            updateEventDate(info.event);
+        },
+        eventContent: function(arg) {
+            let html = '<div class="fc-event-main-frame">';
+            html += '<div class="fc-event-time">' + (arg.timeText || '') + '</div>';
+            html += '<div class="fc-event-title">' + arg.event.title + '</div>';
+            if (arg.event.extendedProps.venue) {
+                html += '<div style="font-size: 0.85em; opacity: 0.8;"><i class="bi bi-geo-alt"></i> ' + arg.event.extendedProps.venue + '</div>';
+            }
+            html += '</div>';
+            return { html: html };
+        },
+        slotLabelFormat: {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        }
+    });
+
+    agendaCalendar.render();
+}
+
+// ========================================
+// Calendar Editing Helper Functions
+// ========================================
+
+/**
+ * Create a quick event by clicking on calendar - BEAUTIFUL MODAL VERSION ✨
+ */
+function createQuickEvent(start, end, allDay) {
+    // Format dates for display
+    const startDate = start.toISOString().split('T')[0];
+    const startTime = start.toTimeString().slice(0, 5);
+    const duration = Math.round((end - start) / (1000 * 60)); // minutes
+
+    // Pre-fill form with clicked date/time
+    document.getElementById('quickEventDate').value = startDate;
+    document.getElementById('quickEventTime').value = allDay ? '' : startTime;
+    document.getElementById('quickEventDuration').value = allDay ? '' : duration;
+    document.getElementById('quickEventName').value = '';
+    document.getElementById('quickEventType').value = 'meeting'; // Default to meeting
+
+    // Update color preview
+    updateColorPreview();
+
+    // Show the beautiful modal
+    const modal = new bootstrap.Modal(document.getElementById('quickCreateModal'));
+    modal.show();
+
+    // Focus on event name input
+    setTimeout(() => {
+        document.getElementById('quickEventName').focus();
+    }, 500);
+}
+
+/**
+ * Submit quick create form via AJAX
+ */
+function submitQuickCreate() {
+    const eventName = document.getElementById('quickEventName').value.trim();
+    const eventDate = document.getElementById('quickEventDate').value;
+    const eventTime = document.getElementById('quickEventTime').value || null;
+    const eventDuration = document.getElementById('quickEventDuration').value || null;
+    const eventType = document.getElementById('quickEventType').value;
+
+    // Validation
+    if (!eventName) {
+        alert('❌ Nome do evento é obrigatório');
+        return;
+    }
+
+    if (!eventDate) {
+        alert('❌ Data do evento é obrigatória');
+        return;
+    }
+
+    // Create event via API
+    fetch('/planner/api/events/quick-create', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        credentials: 'same-origin',  // ← FIX: Send session cookies!
+        body: JSON.stringify({
+            event_name: eventName,
+            event_date: eventDate,
+            event_time: eventTime,
+            event_duration: eventDuration,
+            event_type: eventType
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('quickCreateModal')).hide();
+
+            // Show success toast
+            showToast('✅ Evento criado com sucesso!', 'success');
+
+            // Refresh calendars
+            if (fullCalendar) {
+                fullCalendar.refetchEvents();
+            }
+            if (agendaCalendar) {
+                agendaCalendar.refetchEvents();
+            }
+        } else {
+            alert('❌ Erro ao criar evento: ' + (data.error || 'Erro desconhecido'));
+        }
+    })
+    .catch(error => {
+        console.error('Error creating event:', error);
+        alert('❌ Erro ao criar evento. Tente novamente.');
+    });
+}
+
+/**
+ * Update color preview when event type changes
+ */
+function updateColorPreview() {
+    const select = document.getElementById('quickEventType');
+    const option = select.options[select.selectedIndex];
+    const color = option.dataset.color || '#6b7280';
+    const text = option.textContent;
+
+    const preview = document.getElementById('colorPreview');
+    preview.style.backgroundColor = color;
+    preview.innerHTML = `<i class="bi bi-circle-fill"></i> ${text}`;
+}
+
+// Add event listener for color preview
+document.addEventListener('DOMContentLoaded', function() {
+    const typeSelect = document.getElementById('quickEventType');
+    if (typeSelect) {
+        typeSelect.addEventListener('change', updateColorPreview);
+    }
+});
+
+/**
+ * Edit an existing event - BEAUTIFUL MODAL VERSION ✨
+ */
+function editEvent(event) {
+    // Store event data
+    document.getElementById('editEventId').value = event.id;
+    document.getElementById('editEventName').value = event.title;
+    document.getElementById('editEventType').value = event.extendedProps.type || 'other';
+
+    // Store event data globally for other functions
+    window.currentEditingEvent = event;
+
+    // Show the beautiful modal
+    const modal = new bootstrap.Modal(document.getElementById('editEventModal'));
+    modal.show();
+
+    // Focus on event name input
+    setTimeout(() => {
+        document.getElementById('editEventName').focus();
+        document.getElementById('editEventName').select();
+    }, 500);
+}
+
+/**
+ * Submit edit event form via AJAX
+ */
+function submitEditEvent() {
+    const eventId = document.getElementById('editEventId').value;
+    const eventName = document.getElementById('editEventName').value.trim();
+    const eventType = document.getElementById('editEventType').value;
+
+    // Validation
+    if (!eventName) {
+        alert('❌ Nome do evento não pode estar vazio');
+        return;
+    }
+
+    // Update event via API
+    fetch(`/planner/api/events/${eventId}/update`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        credentials: 'same-origin',  // ← FIX: Send session cookies!
+        body: JSON.stringify({
+            event_name: eventName,
+            event_type: eventType
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('editEventModal')).hide();
+
+            // Show success toast
+            showToast('✅ Evento atualizado com sucesso!', 'success');
+
+            // Refresh calendars
+            if (fullCalendar) {
+                fullCalendar.refetchEvents();
+            }
+            if (agendaCalendar) {
+                agendaCalendar.refetchEvents();
+            }
+        } else {
+            alert('❌ Erro: ' + (data.error || 'Erro desconhecido'));
+        }
+    })
+    .catch(error => {
+        console.error('Error updating event:', error);
+        alert('❌ Erro ao atualizar evento.');
+    });
+}
+
+/**
+ * View event details (redirect to event page)
+ */
+function viewEventDetails() {
+    const eventId = document.getElementById('editEventId').value;
+    window.location.href = `/planner/events/${eventId}`;
+}
+
+/**
+ * Delete event (with confirmation)
+ */
+function deleteEvent() {
+    const eventId = document.getElementById('editEventId').value;
+    const eventName = document.getElementById('editEventName').value;
+
+    if (!confirm(`⚠️ Tem a certeza que quer apagar "${eventName}"?\n\nEsta ação não pode ser desfeita.`)) {
+        return;
+    }
+
+    // Delete event via API
+    fetch(`/planner/api/events/${eventId}/delete`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        credentials: 'same-origin'  // ← FIX: Send session cookies!
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('editEventModal')).hide();
+
+            // Show success toast
+            showToast('🗑️ Evento apagado com sucesso!', 'info');
+
+            // Refresh calendars
+            if (fullCalendar) {
+                fullCalendar.refetchEvents();
+            }
+            if (agendaCalendar) {
+                agendaCalendar.refetchEvents();
+            }
+        } else {
+            alert('❌ Erro ao apagar evento: ' + (data.error || 'Erro desconhecido'));
+        }
+    })
+    .catch(error => {
+        console.error('Error deleting event:', error);
+        alert('❌ Erro ao apagar evento.');
+    });
+}
+
+/**
+ * Update event date/time after drag & drop or resize - SMOOTH VERSION ✨
+ */
+function updateEventDate(event) {
+    const eventId = event.id;
+    const newStart = event.start;
+    const newEnd = event.end;
+
+    // Format dates
+    const newDate = newStart.toISOString().split('T')[0];
+    const newTime = event.allDay ? null : newStart.toTimeString().slice(0, 5);
+    const duration = newEnd ? Math.round((newEnd - newStart) / (1000 * 60)) : null; // minutes
+
+    // Show loading toast
+    showToast('⏳ A atualizar evento...', 'info', 1000);
+
+    // Update event via API
+    fetch(`/planner/api/events/${eventId}/reschedule`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        credentials: 'same-origin',  // ← FIX: Send session cookies!
+        body: JSON.stringify({
+            event_date: newDate,
+            event_time: newTime,
+            event_duration: duration
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Success - subtle toast notification
+            showToast('✅ Evento reagendado!', 'success', 2000);
+            console.log('✅ Event rescheduled:', eventId);
+        } else {
+            showToast('❌ Erro ao reagendar evento', 'danger');
+            // Revert the change
+            event.revert();
+        }
+    })
+    .catch(error => {
+        console.error('Error rescheduling event:', error);
+        showToast('❌ Erro ao reagendar evento', 'danger');
+        // Revert the change
+        event.revert();
+    });
+}
+
+/**
+ * Show toast notification - BEAUTIFUL & MODERN ✨
+ */
+function showToast(message, type = 'info', duration = 3000) {
+    // Remove existing toast if any
+    const existingToast = document.querySelector('.custom-toast');
+    if (existingToast) {
+        existingToast.remove();
+    }
+
+    // Create toast element
+    const toast = document.createElement('div');
+    toast.className = `custom-toast toast-${type}`;
+    toast.innerHTML = `
+        <div class="toast-content">
+            ${message}
+        </div>
+    `;
+
+    // Add toast styles if not already added
+    if (!document.getElementById('toast-styles')) {
+        const style = document.createElement('style');
+        style.id = 'toast-styles';
+        style.textContent = `
+            .custom-toast {
+                position: fixed;
+                bottom: 30px;
+                right: 30px;
+                min-width: 250px;
+                max-width: 400px;
+                padding: 16px 20px;
+                border-radius: 12px;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+                z-index: 9999;
+                animation: slideInUp 0.3s ease-out;
+                font-weight: 500;
+                backdrop-filter: blur(10px);
+            }
+
+            .toast-success {
+                background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+                color: white;
+            }
+
+            .toast-danger {
+                background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+                color: white;
+            }
+
+            .toast-info {
+                background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+                color: white;
+            }
+
+            .toast-warning {
+                background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+                color: white;
+            }
+
+            @keyframes slideInUp {
+                from {
+                    transform: translateY(100px);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateY(0);
+                    opacity: 1;
+                }
+            }
+
+            @keyframes fadeOut {
+                from {
+                    opacity: 1;
+                }
+                to {
+                    opacity: 0;
+                    transform: translateY(20px);
+                }
+            }
+
+            .toast-content {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    // Append to body
+    document.body.appendChild(toast);
+
+    // Auto-remove after duration
+    setTimeout(() => {
+        toast.style.animation = 'fadeOut 0.3s ease-out forwards';
+        setTimeout(() => {
+            toast.remove();
+        }, 300);
+    }, duration);
+}
+
+// Tab change handlers
+document.getElementById('agenda-tab').addEventListener('shown.bs.tab', function() {
+    if (!agendaCalendar) {
+        initAgendaCalendar();
+    } else {
+        agendaCalendar.render();
+    }
+});
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize monthly calendar first
+    initFullCalendar();
+});
+</script>
+{% endblock %}

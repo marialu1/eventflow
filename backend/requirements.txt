@@ -1,0 +1,5 @@
+fastapi[standard]==0.115.0
+sqlalchemy==2.0.23
+pydantic[email]==2.5.0
+python-multipart>=0.0.7
+uvicorn[standard]==0.24.0

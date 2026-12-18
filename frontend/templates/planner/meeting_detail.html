@@ -1,0 +1,506 @@
+{% extends "planner/base.html" %}
+
+{% block title %}{{ meeting.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/planner/meetings">Meetings</a></li>
+                    <li class="breadcrumb-item active">{{ meeting.title }}</li>
+                </ol>
+            </nav>
+            <h2><i class="bi bi-journal-text"></i> {{ meeting.title }}</h2>
+            <p class="text-muted mb-0">
+                {% if event %}
+                For event: <strong>{{ event.name }}</strong>
+                {% endif %}
+                {% if meeting.meeting_date %}
+                | Meeting date: {{ meeting.meeting_date }}
+                {% endif %}
+            </p>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#editMeetingModal">
+                <i class="bi bi-pencil"></i> Edit Notes
+            </button>
+            <button class="btn btn-danger" onclick="deleteMeeting({{ meeting.id }})">
+                <i class="bi bi-trash"></i> Delete
+            </button>
+            <a href="/planner/meetings" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Meetings
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column: AI Insights -->
+        <div class="col-lg-5">
+            <!-- AI Summary -->
+            <div class="card mb-4">
+                <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, var(--planner-primary) 0%, #5a32a3 100%);">
+                    <h5 class="mb-0"><i class="bi bi-robot"></i> Caroline's Summary</h5>
+                </div>
+                <div class="card-body">
+                    {% if meeting.ai_summary %}
+                    <p class="mb-0">{{ meeting.ai_summary }}</p>
+                    {% else %}
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-clock"></i> AI processing pending...
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Extracted Insights -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-lightbulb"></i> Extracted Insights</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Action Items -->
+                    <h6 class="text-planner mb-2">
+                        <i class="bi bi-check-square"></i> Action Items
+                        <span class="badge bg-secondary">{{ extracted_insights.action_items|length }}</span>
+                    </h6>
+                    {% if extracted_insights.action_items %}
+                    <div class="mb-3">
+                        {% for item in extracted_insights.action_items %}
+                        <div class="card mb-2 border-start border-3 border-primary">
+                            <div class="card-body p-2">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <small>
+                                            {% if item is mapping %}
+                                                <strong>{{ item.text }}</strong>
+                                                {% if item.deadline %}
+                                                <br><span class="text-muted"><i class="bi bi-calendar"></i> {{ item.deadline }}</span>
+                                                {% endif %}
+                                                {% if item.assignee %}
+                                                <br><span class="text-muted"><i class="bi bi-person"></i> {{ item.assignee }}</span>
+                                                {% endif %}
+                                                {% if item.context %}
+                                                <br><em class="text-muted">{{ item.context }}</em>
+                                                {% endif %}
+                                            {% else %}
+                                                {{ item }}
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    {% if item is mapping and item.priority %}
+                                    <span class="badge ms-2
+                                        {% if item.priority == 'high' %}bg-danger
+                                        {% elif item.priority == 'medium' %}bg-warning text-dark
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ item.priority }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-3">No action items detected</p>
+                    {% endif %}
+
+                    <!-- Decisions -->
+                    <h6 class="text-success mb-2">
+                        <i class="bi bi-check-circle"></i> Decisions Made
+                        <span class="badge bg-secondary">{{ extracted_insights.decisions|length }}</span>
+                    </h6>
+                    {% if extracted_insights.decisions %}
+                    <div class="mb-3">
+                        {% for item in extracted_insights.decisions %}
+                        <div class="card mb-2 border-start border-3 border-success">
+                            <div class="card-body p-2">
+                                <small>
+                                    {% if item is mapping %}
+                                        <strong>{{ item.text }}</strong>
+                                        {% if item.context %}
+                                        <br><em class="text-muted">{{ item.context }}</em>
+                                        {% endif %}
+                                    {% else %}
+                                        {{ item }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-3">No decisions recorded</p>
+                    {% endif %}
+
+                    <!-- Concerns -->
+                    <h6 class="text-danger mb-2">
+                        <i class="bi bi-exclamation-triangle"></i> Concerns Raised
+                        <span class="badge bg-secondary">{{ extracted_insights.concerns|length }}</span>
+                    </h6>
+                    {% if extracted_insights.concerns %}
+                    <div class="mb-0">
+                        {% for item in extracted_insights.concerns %}
+                        <div class="card mb-2 border-start border-3 border-danger">
+                            <div class="card-body p-2">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <small>
+                                            {% if item is mapping %}
+                                                <strong>{{ item.text }}</strong>
+                                                {% if item.context %}
+                                                <br><em class="text-muted">{{ item.context }}</em>
+                                                {% endif %}
+                                            {% else %}
+                                                {{ item }}
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    {% if item is mapping and item.severity %}
+                                    <span class="badge ms-2
+                                        {% if item.severity == 'high' %}bg-danger
+                                        {% elif item.severity == 'medium' %}bg-warning text-dark
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ item.severity }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">No concerns noted</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Raw Notes -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-file-text"></i> Original Notes</h5>
+                </div>
+                <div class="card-body">
+                    <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.9rem;">{{ meeting.raw_notes }}</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Task Proposals -->
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-lightbulb-fill text-warning"></i> AI Task Proposals
+                        <span class="badge bg-warning text-dark">{{ proposals|selectattr('status', 'equalto', 'pending')|list|length }} pending</span>
+                    </h5>
+                    {% if proposals|selectattr('status', 'equalto', 'pending')|list|length > 0 %}
+                    <button class="btn btn-sm btn-success" onclick="approveAll()">
+                        <i class="bi bi-check-all"></i> Approve All Pending
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if proposals %}
+                    <div class="accordion" id="proposalsAccordion">
+                        {% for proposal in proposals %}
+                        <div class="accordion-item border-start border-3
+                             {% if proposal.status == 'pending' %}border-warning
+                             {% elif proposal.status == 'approved' %}border-success
+                             {% else %}border-secondary{% endif %} mb-3">
+                            <h2 class="accordion-header" id="heading{{ proposal.id }}">
+                                <button class="accordion-button {% if loop.index > 1 %}collapsed{% endif %}" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#collapse{{ proposal.id }}">
+                                    <div class="d-flex justify-content-between align-items-start w-100">
+                                        <div class="flex-grow-1">
+                                            <strong>{{ proposal.title }}</strong>
+                                            <br>
+                                            <small class="text-muted">
+                                                Priority: <span class="badge
+                                                    {% if proposal.priority == 'high' %}bg-danger
+                                                    {% elif proposal.priority == 'medium' %}bg-warning text-dark
+                                                    {% else %}bg-secondary{% endif %}">
+                                                    {{ proposal.priority }}
+                                                </span>
+                                                | Confidence: {{ proposal.confidence_score }}%
+                                            </small>
+                                        </div>
+                                        <div class="ms-3">
+                                            {% if proposal.status == 'approved' %}
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle"></i> Approved
+                                            </span>
+                                            {% elif proposal.status == 'rejected' %}
+                                            <span class="badge bg-secondary">
+                                                <i class="bi bi-x-circle"></i> Rejected
+                                            </span>
+                                            {% else %}
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="bi bi-clock"></i> Pending Review
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="collapse{{ proposal.id }}"
+                                 class="accordion-collapse collapse {% if loop.index == 1 %}show{% endif %}"
+                                 data-bs-parent="#proposalsAccordion">
+                                <div class="accordion-body">
+                                    <!-- Description -->
+                                    {% if proposal.description %}
+                                    <p><strong>Description:</strong> {{ proposal.description }}</p>
+                                    {% endif %}
+
+                                    <!-- AI Reasoning -->
+                                    <div class="alert alert-light mb-3">
+                                        <small>
+                                            <i class="bi bi-robot"></i> <strong>Caroline's reasoning:</strong><br>
+                                            {{ proposal.reasoning }}
+                                        </small>
+                                    </div>
+
+                                    <!-- Source Text -->
+                                    {% if proposal.source_text %}
+                                    <div class="bg-light p-2 rounded mb-3">
+                                        <small class="text-muted">
+                                            <i class="bi bi-quote"></i> Source from notes:<br>
+                                            <em>"{{ proposal.source_text }}"</em>
+                                        </small>
+                                    </div>
+                                    {% endif %}
+
+                                    <!-- Details -->
+                                    <div class="row mb-3">
+                                        <div class="col-md-4">
+                                            <small><strong>Category:</strong> {{ proposal.category or 'General' }}</small>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <small><strong>Due Date:</strong> {{ proposal.due_date or 'Not set' }}</small>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <small><strong>Assigned to:</strong> {{ proposal.assigned_to or 'Not assigned' }}</small>
+                                        </div>
+                                    </div>
+
+                                    <!-- Actions -->
+                                    {% if proposal.status == 'pending' %}
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-success btn-sm" onclick="reviewProposal({{ proposal.id }}, 'approve')">
+                                            <i class="bi bi-check-circle"></i> Approve & Create Task
+                                        </button>
+                                        <button class="btn btn-outline-secondary btn-sm" onclick="reviewProposal({{ proposal.id }}, 'reject')">
+                                            <i class="bi bi-x-circle"></i> Reject
+                                        </button>
+                                    </div>
+                                    {% elif proposal.status == 'approved' and proposal.created_task_id %}
+                                    <a href="/planner/events/{{ event.id }}#task-{{ proposal.created_task_id }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View Created Task #{{ proposal.created_task_id }}
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-lightbulb" style="font-size: 3rem; color: #ccc;"></i>
+                        <p class="text-muted mt-3">No task proposals generated</p>
+                        <p class="text-muted small">Try adding keywords like "Action:", "TODO:", or "Need to" in your notes</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Meeting Modal -->
+<div class="modal fade" id="editMeetingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-pencil"></i> Edit Meeting Notes
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="editTitle" class="form-label">Meeting Title</label>
+                    <input type="text" class="form-control" id="editTitle" value="{{ meeting.title }}">
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="editMeetingType" class="form-label">Meeting Type</label>
+                        <select class="form-select" id="editMeetingType">
+                            <option value="">Select type...</option>
+                            <option value="client" {% if meeting.meeting_type == 'client' %}selected{% endif %}>Client Meeting</option>
+                            <option value="vendor" {% if meeting.meeting_type == 'vendor' %}selected{% endif %}>Vendor Meeting</option>
+                            <option value="internal" {% if meeting.meeting_type == 'internal' %}selected{% endif %}>Internal Planning</option>
+                            <option value="site_visit" {% if meeting.meeting_type == 'site_visit' %}selected{% endif %}>Site Visit</option>
+                            <option value="planning" {% if meeting.meeting_type == 'planning' %}selected{% endif %}>Planning Session</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="editMeetingDate" class="form-label">Meeting Date</label>
+                        <input type="date" class="form-control" id="editMeetingDate" value="{{ meeting.meeting_date }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="editRawNotes" class="form-label">Meeting Notes</label>
+                    <textarea class="form-control" id="editRawNotes" rows="12">{{ meeting.raw_notes }}</textarea>
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle"></i> Editing notes will NOT re-run AI processing.
+                        To re-process, delete and create a new meeting.
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="updateMeeting()">
+                    <i class="bi bi-save"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function reviewProposal(proposalId, action) {
+    const actionName = action === 'approve' ? 'Approve' : 'Reject';
+
+    try {
+        const response = await fetch(`/planner/task-proposals/${proposalId}/review`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                action: action
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            // Reload page to show updated status
+            location.reload();
+        } else {
+            alert('Error: ' + result.error);
+        }
+    } catch (error) {
+        alert('Error reviewing proposal: ' + error.message);
+    }
+}
+
+async function approveAll() {
+    if (!confirm('Approve all pending task proposals and create tasks?')) {
+        return;
+    }
+
+    // Get all pending proposal IDs
+    const pendingProposals = {{ proposals|selectattr('status', 'equalto', 'pending')|map(attribute='id')|list|tojson }};
+
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const proposalId of pendingProposals) {
+        try {
+            const response = await fetch(`/planner/task-proposals/${proposalId}/review`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    action: 'approve'
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                successCount++;
+            } else {
+                errorCount++;
+            }
+        } catch (error) {
+            errorCount++;
+        }
+    }
+
+    alert(`Approved ${successCount} proposals. ${errorCount > 0 ? errorCount + ' failed.' : ''}`);
+    location.reload();
+}
+
+// Update meeting
+async function updateMeeting() {
+    const meetingId = {{ meeting.id }};
+    const title = document.getElementById('editTitle').value;
+    const rawNotes = document.getElementById('editRawNotes').value;
+    const meetingType = document.getElementById('editMeetingType').value;
+    const meetingDate = document.getElementById('editMeetingDate').value;
+
+    if (!title.trim() || !rawNotes.trim()) {
+        alert('Title and notes are required!');
+        return;
+    }
+
+    try {
+        const response = await fetch(`/planner/meetings/${meetingId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                title: title.trim(),
+                raw_notes: rawNotes.trim(),
+                meeting_type: meetingType || null,
+                meeting_date: meetingDate || null
+            })
+        });
+
+        if (response.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('editMeetingModal')).hide();
+            location.reload();
+        } else {
+            const error = await response.json();
+            alert(`Error updating meeting: ${error.detail || 'Unknown error'}`);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Failed to update meeting. Please try again.');
+    }
+}
+
+// Delete meeting
+async function deleteMeeting(meetingId) {
+    if (!confirm('Are you sure you want to delete this meeting? This action cannot be undone.')) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/planner/meetings/${meetingId}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            alert('Meeting deleted successfully!');
+            window.location.href = '/planner/meetings';
+        } else {
+            const error = await response.json();
+            alert(`Error deleting meeting: ${error.detail || 'Unknown error'}`);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Failed to delete meeting. Please try again.');
+    }
+}
+</script>
+{% endblock %}

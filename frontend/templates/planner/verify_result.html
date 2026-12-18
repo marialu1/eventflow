@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificação de Email - EventFlow</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="/static/css/custom.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 text-center">
+            {% if success %}
+            <!-- Success State -->
+            <div class="mb-6">
+                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-12 h-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Email Verificado!</h1>
+                <p class="text-gray-600 mb-6">{{ message }}</p>
+            </div>
+
+            <div class="space-y-3">
+                <a href="/planner/login"
+                   class="block w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition duration-300">
+                    Fazer Login
+                </a>
+                <a href="/planner/dashboard"
+                   class="block w-full bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-semibold hover:bg-gray-200 transition duration-300">
+                    Ir para o Dashboard
+                </a>
+            </div>
+
+            {% else %}
+            <!-- Error State -->
+            <div class="mb-6">
+                <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-12 h-12 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Verificação Falhou</h1>
+                <p class="text-gray-600 mb-6">{{ message }}</p>
+            </div>
+
+            <div class="space-y-3">
+                <button onclick="showResendForm()"
+                        class="block w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition duration-300">
+                    Reenviar Email de Verificação
+                </button>
+                <a href="/planner/login"
+                   class="block w-full bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-semibold hover:bg-gray-200 transition duration-300">
+                    Voltar ao Login
+                </a>
+            </div>
+
+            <!-- Resend Form (hidden by default) -->
+            <div id="resendForm" class="hidden mt-6 p-4 bg-gray-50 rounded-lg">
+                <form id="resendEmailForm" class="space-y-4">
+                    <div>
+                        <input type="email"
+                               name="email"
+                               id="email"
+                               placeholder="Seu email"
+                               required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                    <button type="submit"
+                            class="w-full bg-purple-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-purple-700 transition duration-300">
+                        Enviar
+                    </button>
+                </form>
+                <div id="resendMessage" class="hidden mt-4 p-3 rounded-lg"></div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="text-center mt-6 text-gray-600">
+            <p class="text-sm">EventFlow - Plataforma Profissional de Gestão de Eventos</p>
+        </div>
+    </div>
+
+    <script>
+        function showResendForm() {
+            document.getElementById('resendForm').classList.remove('hidden');
+        }
+
+        document.getElementById('resendEmailForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+
+            try {
+                const response = await fetch('/planner/resend-verification', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                const messageDiv = document.getElementById('resendMessage');
+
+                messageDiv.classList.remove('hidden');
+                if (data.success) {
+                    messageDiv.className = 'mt-4 p-3 rounded-lg bg-green-100 text-green-700';
+                    messageDiv.textContent = data.message;
+                    e.target.reset();
+                } else {
+                    messageDiv.className = 'mt-4 p-3 rounded-lg bg-red-100 text-red-700';
+                    messageDiv.textContent = data.message;
+                }
+            } catch (error) {
+                const messageDiv = document.getElementById('resendMessage');
+                messageDiv.classList.remove('hidden');
+                messageDiv.className = 'mt-4 p-3 rounded-lg bg-red-100 text-red-700';
+                messageDiv.textContent = 'Erro ao enviar. Por favor tente novamente.';
+            }
+        });
+    </script>
+</body>
+</html>

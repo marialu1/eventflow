@@ -1,0 +1,513 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}Calendar & Availability{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1><i class="bi bi-calendar3"></i> Calendar & Availability</h1>
+            <p class="text-muted">Manage your availability and view upcoming bookings</p>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-white shadow" style="background: linear-gradient(135deg, #8b5cf6, #a78bfa); border: none; border-radius: 15px;">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-2">Upcoming Events</h6>
+                            <h2 class="mb-0 fw-bold">{{ upcoming_count }}</h2>
+                        </div>
+                        <i class="bi bi-calendar-event" style="font-size: 3rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white shadow" style="background: linear-gradient(135deg, #ec4899, #f472b6); border: none; border-radius: 15px;">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-2">This Month</h6>
+                            <h2 class="mb-0 fw-bold">{{ this_month_count }}</h2>
+                        </div>
+                        <i class="bi bi-calendar-month" style="font-size: 3rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white shadow" style="background: linear-gradient(135deg, #fbbf24, #fcd34d); border: none; border-radius: 15px;">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-2">Days Blocked</h6>
+                            <h2 class="mb-0 fw-bold">{{ blocked_days }}</h2>
+                        </div>
+                        <i class="bi bi-calendar-x" style="font-size: 3rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white shadow" style="background: linear-gradient(135deg, var(--ef-primary), var(--ef-secondary)); border: none; border-radius: 15px;">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-2">Days Available</h6>
+                            <h2 class="mb-0 fw-bold">{{ available_days }}</h2>
+                        </div>
+                        <i class="bi bi-calendar-check" style="font-size: 3rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar and Timeline -->
+    <div class="row g-3">
+        <!-- Calendar View -->
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-calendar3"></i> Monthly Calendar</h5>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="prevMonth()">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <span id="current-month" class="mx-2 fw-bold">{{ current_month }}</span>
+                        <button class="btn btn-sm btn-outline-primary" onclick="nextMonth()">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="calendar-container">
+                        <table class="table table-bordered text-center">
+                            <thead>
+                                <tr>
+                                    <th>Sun</th>
+                                    <th>Mon</th>
+                                    <th>Tue</th>
+                                    <th>Wed</th>
+                                    <th>Thu</th>
+                                    <th>Fri</th>
+                                    <th>Sat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="calendar-body">
+                                <!-- Calendar days will be inserted by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-3">
+                        <span class="badge bg-success me-2">● Available</span>
+                        <span class="badge bg-danger me-2">● Booked</span>
+                        <span class="badge bg-warning me-2">● Blocked</span>
+                        <span class="badge bg-info me-2">● Pending</span>
+                        <span class="badge bg-primary me-2">📝 Events</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Events Timeline -->
+        <div class="col-md-4">
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-list-ul"></i> Upcoming Events</h5>
+                </div>
+                <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                    {% if upcoming_events %}
+                        {% for event in upcoming_events %}
+                        <div class="mb-3 pb-3 border-bottom">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ event.event_name }}</h6>
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar"></i> {{ event.event_date }}
+                                    </small>
+                                    {% if event.client_name %}
+                                    <br><small class="text-muted">
+                                        <i class="bi bi-person"></i> {{ event.client_name }}
+                                    </small>
+                                    {% endif %}
+                                </div>
+                                <span class="badge
+                                    {% if event.booking_status == 'confirmed' %}bg-success
+                                    {% elif event.booking_status == 'pending' %}bg-warning
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ event.booking_status }}
+                                </span>
+                            </div>
+                            <div class="mt-2">
+                                <small><strong>€{{ "%.2f"|format(event.quoted_price / 100) }}</strong></small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-calendar-x" style="font-size: 3rem;"></i>
+                            <p class="mt-2">No upcoming events</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow mt-3">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0"><i class="bi bi-lightning"></i> Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-danger btn-sm" onclick="blockDate()">
+                            <i class="bi bi-calendar-x"></i> Block Date
+                        </button>
+                        <button class="btn btn-outline-success btn-sm" onclick="unblockDate()">
+                            <i class="bi bi-calendar-check"></i> Unblock Date
+                        </button>
+                        <a href="/vendor/bookings?status=pending" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-list"></i> View Pending Requests
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Block Date Modal -->
+<div class="modal fade" id="blockDateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="/vendor/calendar/block">
+                <div class="modal-header">
+                    <h5 class="modal-title">Block Date</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Date</label>
+                        <input type="date" class="form-control" name="date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reason (optional)</label>
+                        <select class="form-control" name="reason">
+                            <option value="Personal">Personal</option>
+                            <option value="Holiday">Holiday</option>
+                            <option value="Already Booked">Already Booked</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Block Date</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Day Events Modal -->
+<div class="modal fade" id="dayEventsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-calendar-day"></i>
+                    Events for <span id="selected-date-display"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Existing Events -->
+                <div id="existing-events-container" class="mb-4">
+                    <h6 class="text-muted mb-3">Events on this day:</h6>
+                    <div id="events-list">
+                        <!-- Events will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Add New Event Form -->
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <h6 class="card-title"><i class="bi bi-plus-circle"></i> Add New Event</h6>
+                        <form id="add-event-form">
+                            <input type="hidden" id="event-date" name="date">
+
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label class="form-label">Title *</label>
+                                    <input type="text" class="form-control" id="event-title" name="title"
+                                           placeholder="e.g., Meeting with client" required>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">Type</label>
+                                    <select class="form-select" id="event-type" name="event_type">
+                                        <option value="meeting">Meeting</option>
+                                        <option value="consultation">Consultation</option>
+                                        <option value="reminder" selected>Reminder</option>
+                                        <option value="task">Task</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="is-all-day"
+                                               name="is_all_day" checked onchange="toggleTimeField()">
+                                        <label class="form-check-label" for="is-all-day">
+                                            All day event
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4" id="time-field-container" style="display: none;">
+                                    <label class="form-label">Time</label>
+                                    <input type="time" class="form-control" id="event-time" name="time">
+                                </div>
+
+                                <div class="col-md-12">
+                                    <label class="form-label">Description (optional)</label>
+                                    <textarea class="form-control" id="event-description" name="description"
+                                              rows="2" placeholder="Add notes or details..."></textarea>
+                                </div>
+
+                                <div class="col-md-12">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-plus-lg"></i> Add Event
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentMonth = new Date().getMonth();
+let currentYear = new Date().getFullYear();
+
+// Calendar data from backend
+const bookedDates = {{ booked_dates | tojson }};
+const blockedDates = {{ blocked_dates | tojson }};
+const pendingDates = {{ pending_dates | tojson }};
+const customEvents = {{ custom_events | tojson }};
+
+function renderCalendar() {
+    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+    const monthNames = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+
+    document.getElementById('current-month').textContent = monthNames[currentMonth] + ' ' + currentYear;
+
+    let calendarHTML = '';
+    let day = 1;
+
+    for (let i = 0; i < 6; i++) {
+        calendarHTML += '<tr>';
+
+        for (let j = 0; j < 7; j++) {
+            if (i === 0 && j < firstDay) {
+                calendarHTML += '<td class="text-muted"></td>';
+            } else if (day > daysInMonth) {
+                calendarHTML += '<td class="text-muted"></td>';
+            } else {
+                const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                let cellClass = '';
+                let cellContent = day;
+                let hasCustomEvents = customEvents[dateStr] && customEvents[dateStr].length > 0;
+
+                if (bookedDates.includes(dateStr)) {
+                    cellClass = 'bg-danger text-white';
+                } else if (blockedDates.includes(dateStr)) {
+                    cellClass = 'bg-warning';
+                } else if (pendingDates.includes(dateStr)) {
+                    cellClass = 'bg-info text-white';
+                } else {
+                    cellClass = 'bg-light';
+                }
+
+                // Add indicator if has custom events
+                let eventIndicator = hasCustomEvents ? '<div style="font-size: 8px; color: #0d6efd;">📝</div>' : '';
+
+                calendarHTML += `<td class="${cellClass}" style="cursor: pointer; height: 60px; vertical-align: top; padding: 5px;" onclick="selectDate('${dateStr}')">
+                    <div><strong>${cellContent}</strong></div>
+                    ${eventIndicator}
+                </td>`;
+                day++;
+            }
+        }
+
+        calendarHTML += '</tr>';
+
+        if (day > daysInMonth) break;
+    }
+
+    document.getElementById('calendar-body').innerHTML = calendarHTML;
+}
+
+function prevMonth() {
+    currentMonth--;
+    if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+    }
+    renderCalendar();
+}
+
+function nextMonth() {
+    currentMonth++;
+    if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+    }
+    renderCalendar();
+}
+
+function selectDate(dateStr) {
+    console.log('Selected date:', dateStr);
+
+    // Set date in hidden field and display
+    document.getElementById('event-date').value = dateStr;
+    document.getElementById('selected-date-display').textContent = dateStr;
+
+    // Load existing events for this date
+    loadEventsForDate(dateStr);
+
+    // Open modal
+    const modal = new bootstrap.Modal(document.getElementById('dayEventsModal'));
+    modal.show();
+}
+
+function loadEventsForDate(dateStr) {
+    const eventsList = document.getElementById('events-list');
+
+    // Check if we have events for this date
+    if (customEvents[dateStr] && customEvents[dateStr].length > 0) {
+        let eventsHTML = '';
+
+        customEvents[dateStr].forEach(event => {
+            const typeIcons = {
+                'meeting': '👥',
+                'consultation': '💬',
+                'reminder': '🔔',
+                'task': '✅',
+                'other': '📌'
+            };
+
+            const icon = typeIcons[event.event_type] || '📌';
+            const aiTag = event.added_by_ai ? '<span class="badge bg-success ms-2">Added by Caroline AI</span>' : '';
+            const completedClass = event.completed ? 'text-decoration-line-through text-muted' : '';
+            const time = event.time ? `<small class="text-muted">${event.time}</small>` : '<small class="text-muted">All day</small>';
+
+            eventsHTML += `
+                <div class="card mb-2">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1 ${completedClass}">
+                                <strong>${icon} ${event.title}</strong> ${aiTag}
+                                <br>${time}
+                                ${event.description ? `<br><small>${event.description}</small>` : ''}
+                            </div>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-danger btn-sm" onclick="deleteEvent(${event.id}, '${dateStr}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        eventsList.innerHTML = eventsHTML;
+    } else {
+        eventsList.innerHTML = '<p class="text-muted text-center">No events on this day yet. Add one below!</p>';
+    }
+}
+
+function deleteEvent(eventId, dateStr) {
+    if (!confirm('Delete this event?')) return;
+
+    fetch(`/vendor/calendar/events/${eventId}`, {
+        method: 'DELETE',
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Reload events
+            location.reload();
+        } else {
+            alert('Error deleting event: ' + data.error);
+        }
+    });
+}
+
+function toggleTimeField() {
+    const isAllDay = document.getElementById('is-all-day').checked;
+    document.getElementById('time-field-container').style.display = isAllDay ? 'none' : 'block';
+}
+
+// Handle add event form submission
+document.getElementById('add-event-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    // If all-day is checked, don't send time
+    if (document.getElementById('is-all-day').checked) {
+        formData.set('is_all_day', 'true');
+    } else {
+        formData.set('is_all_day', 'false');
+    }
+
+    fetch('/vendor/calendar/events/add', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Reload page to see new event
+            location.reload();
+        } else {
+            alert('Error adding event: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error adding event');
+    });
+});
+
+function blockDate() {
+    const modal = new bootstrap.Modal(document.getElementById('blockDateModal'));
+    modal.show();
+}
+
+function unblockDate() {
+    alert('Select a blocked date to unblock (coming soon)');
+}
+
+// Initial render
+renderCalendar();
+</script>
+{% endblock %}

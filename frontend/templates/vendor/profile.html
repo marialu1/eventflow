@@ -1,0 +1,420 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1><i class="bi bi-person-circle"></i> Business Profile</h1>
+        </div>
+    </div>
+
+    {% if success %}
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="bi bi-check-circle"></i> {{ success }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Edit Profile</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">Business Name</label>
+                            <input type="text" class="form-control" name="business_name" value="{{ vendor.business_name }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email" value="{{ vendor.email }}" readonly>
+                            <div class="form-text">Email cannot be changed</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone</label>
+                                <input type="tel" class="form-control" name="phone" value="{{ vendor.phone or '' }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">WhatsApp</label>
+                                <input type="tel" class="form-control" name="whatsapp_number" value="{{ vendor.whatsapp_number or '' }}" placeholder="+351 ...">
+                                <div class="form-text"><i class="bi bi-whatsapp text-success"></i> For direct client communication</div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Website</label>
+                                <input type="url" class="form-control" name="website" value="{{ vendor.website or '' }}" placeholder="https://">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Instagram</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-instagram"></i></span>
+                                    <input type="text" class="form-control" name="instagram_handle" value="{{ vendor.instagram_handle or '' }}" placeholder="@yourbusiness">
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Facebook</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-facebook"></i></span>
+                                    <input type="text" class="form-control" name="facebook_page" value="{{ vendor.facebook_page or '' }}" placeholder="facebook.com/...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Tagline</label>
+                            <input type="text" class="form-control" name="tagline" value="{{ vendor.tagline or '' }}" placeholder="e.g., 'Capturing your perfect moments'">
+                            <div class="form-text">Short catchy phrase (shown prominently on your profile)</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Bio / About Your Business</label>
+                            <textarea class="form-control" name="bio" rows="5" placeholder="Tell event planners about your experience, style, and what makes you unique...">{{ vendor.bio or '' }}</textarea>
+                            <div class="form-text">This will be displayed on your profile in the main EventFlow marketplace</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Years of Experience</label>
+                            <input type="number" class="form-control" name="years_experience" value="{{ vendor.years_experience or '' }}" min="0" max="50">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Services Offered</label>
+                            <textarea class="form-control" name="services_offered" rows="3" placeholder="e.g., Wedding photography, Portrait sessions, Event coverage">{{ vendor.services_offered or '' }}</textarea>
+                            <div class="form-text">Comma-separated list of services</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">City</label>
+                                <input type="text" class="form-control" name="city" value="{{ vendor.city or '' }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Country</label>
+                                <input type="text" class="form-control" name="country" value="{{ vendor.country or '' }}">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Base Rate (€)</label>
+                            <input type="number" class="form-control" name="base_rate" value="{{ (vendor.base_rate / 100) if vendor.base_rate else '' }}" step="0.01">
+                            <div class="form-text">Your starting price (in euros)</div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Portfolio Upload Section -->
+            <div class="card shadow mt-3">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-images"></i> Portfolio</h5>
+                    <span class="badge bg-secondary">{{ vendor.portfolio_images|length if vendor.portfolio_images else 0 }} photos</span>
+                </div>
+                <div class="card-body">
+                    <!-- Upload Area -->
+                    <div class="border-2 border-dashed rounded p-4 text-center mb-3" id="dropZone"
+                         style="border: 2px dashed #dee2e6; background: #f8f9fa; cursor: pointer;"
+                         ondrop="dropHandler(event)" ondragover="dragOverHandler(event)" onclick="document.getElementById('fileInput').click()">
+                        <i class="bi bi-cloud-upload" style="font-size: 3rem; color: #6c757d;"></i>
+                        <p class="mb-2"><strong>Drag & drop photos here</strong></p>
+                        <p class="text-muted small">or click to browse (max 10 photos, 5MB each)</p>
+                        <input type="file" id="fileInput" accept="image/*" multiple style="display: none;" onchange="handleFiles(this.files)">
+                    </div>
+
+                    <!-- Existing Portfolio Photos -->
+                    {% if vendor.portfolio_images %}
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-2">Current Portfolio ({{ vendor.portfolio_images|length if vendor.portfolio_images else 0 }}/10)</h6>
+                        <div class="row g-2">
+                            {% set images = vendor.portfolio_images | fromjson if vendor.portfolio_images else [] %}
+                            {% for img_url in images %}
+                            <div class="col-md-3">
+                                <div class="position-relative">
+                                    <img src="{{ img_url }}" class="img-thumbnail" style="width: 100%; height: 120px; object-fit: cover;" alt="Portfolio image">
+                                    <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1" onclick="deletePortfolioImage('{{ img_url }}')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Photo Grid (for new uploads) -->
+                    <div class="row g-2" id="photoGrid">
+                        <!-- Photos will be displayed here during upload -->
+                    </div>
+
+                    <!-- Upload Button -->
+                    <div class="d-grid mt-3" id="uploadButtonContainer" style="display: none !important;">
+                        <button class="btn btn-success" onclick="uploadPhotos()">
+                            <i class="bi bi-upload"></i> Upload Selected Photos
+                        </button>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Profile Completeness -->
+            <div class="card shadow mb-3 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="bi bi-clipboard-check"></i> Profile Completeness</h6>
+                </div>
+                <div class="card-body">
+                    {% set completeness = vendor.calculate_profile_completeness() %}
+                    <div class="text-center mb-3">
+                        <h2 class="mb-0
+                            {% if completeness >= 80 %}text-success
+                            {% elif completeness >= 50 %}text-warning
+                            {% else %}text-danger{% endif %}">
+                            {{ completeness }}%
+                        </h2>
+                        <small class="text-muted">Profile Complete</small>
+                    </div>
+
+                    <div class="progress mb-3" style="height: 10px;">
+                        <div class="progress-bar
+                            {% if completeness >= 80 %}bg-success
+                            {% elif completeness >= 50 %}bg-warning
+                            {% else %}bg-danger{% endif %}"
+                            style="width: {{ completeness }}%"></div>
+                    </div>
+
+                    {% if completeness < 100 %}
+                    <div class="alert alert-info alert-sm mb-0">
+                        <small><i class="bi bi-lightbulb"></i> Complete your profile to get more bookings!</small>
+                        <ul class="mb-0 mt-2" style="font-size: 0.85rem;">
+                            {% if not vendor.bio %}<li>Add bio</li>{% endif %}
+                            {% if not vendor.portfolio_images %}<li>Upload portfolio photos</li>{% endif %}
+                            {% if not vendor.instagram_handle %}<li>Add Instagram</li>{% endif %}
+                            {% if not vendor.whatsapp_number %}<li>Add WhatsApp</li>{% endif %}
+                        </ul>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success alert-sm mb-0">
+                        <small><i class="bi bi-check-circle"></i> Perfect! Your profile is 100% complete.</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card shadow mb-3">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Profile Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Rating:</span>
+                            <span class="h5 mb-0">
+                                {% if vendor.rating %}
+                                    {{ "%.1f"|format(vendor.rating / 10) }} <i class="bi bi-star-fill text-warning"></i>
+                                {% else %}
+                                    No ratings yet
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Total Reviews:</span>
+                            <span class="h5 mb-0">{{ vendor.total_reviews or 0 }}</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Events Completed:</span>
+                            <span class="h5 mb-0">{{ vendor.total_events_completed or 0 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Quick Info</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Member since:</strong><br>{{ vendor.created_at.strftime('%Y-%m-%d') if vendor.created_at else 'N/A' }}</p>
+                    <p><strong>Vendor Type:</strong><br>{{ vendor.vendor_type or 'Not specified' }}</p>
+                    {% if vendor.years_experience %}
+                    <p><strong>Experience:</strong><br>{{ vendor.years_experience }} years</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card shadow mt-3">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Profile Tips</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="small mb-0">
+                        <li>Add a catchy tagline to grab attention</li>
+                        <li>Write a detailed bio (150+ words recommended)</li>
+                        <li>List all services you offer</li>
+                        <li>Keep your base rate competitive</li>
+                        <li>Your profile is shown to event planners browsing the marketplace</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedFiles = [];
+
+function dragOverHandler(ev) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    document.getElementById('dropZone').style.borderColor = '#0d6efd';
+    document.getElementById('dropZone').style.background = '#e7f1ff';
+}
+
+function dropHandler(ev) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    document.getElementById('dropZone').style.borderColor = '#dee2e6';
+    document.getElementById('dropZone').style.background = '#f8f9fa';
+
+    const files = ev.dataTransfer.files;
+    handleFiles(files);
+}
+
+function handleFiles(files) {
+    // Limit to 10 files
+    if (files.length > 10) {
+        alert('Maximum 10 photos allowed');
+        return;
+    }
+
+    selectedFiles = Array.from(files);
+
+    // Preview images
+    const photoGrid = document.getElementById('photoGrid');
+    photoGrid.innerHTML = '';
+
+    selectedFiles.forEach((file, index) => {
+        if (!file.type.startsWith('image/')) {
+            return;
+        }
+
+        // Check file size (5MB max)
+        if (file.size > 5 * 1024 * 1024) {
+            alert(`File ${file.name} is too large (max 5MB)`);
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const col = document.createElement('div');
+            col.className = 'col-md-4';
+            col.innerHTML = `
+                <div class="position-relative">
+                    <img src="${e.target.result}" class="img-thumbnail" style="width: 100%; height: 150px; object-fit: cover;">
+                    <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1" onclick="removeFile(${index})">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>
+            `;
+            photoGrid.appendChild(col);
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // Show upload button
+    document.getElementById('uploadButtonContainer').style.display = 'block';
+}
+
+function removeFile(index) {
+    selectedFiles.splice(index, 1);
+    handleFiles(selectedFiles);
+    if (selectedFiles.length === 0) {
+        document.getElementById('uploadButtonContainer').style.display = 'none';
+        document.getElementById('photoGrid').innerHTML = `
+            <div class="col-12 text-center text-muted py-4">
+                <i class="bi bi-images" style="font-size: 2rem;"></i>
+                <p class="mt-2 mb-0">No photos uploaded yet</p>
+                <small>Upload your best work to attract clients!</small>
+            </div>
+        `;
+    }
+}
+
+async function uploadPhotos() {
+    if (selectedFiles.length === 0) {
+        alert('Please select photos first');
+        return;
+    }
+
+    const formData = new FormData();
+    selectedFiles.forEach((file) => {
+        formData.append('photos', file);
+    });
+
+    try {
+        const response = await fetch('/vendor/upload-portfolio', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (response.ok) {
+            alert('✅ Photos uploaded successfully!');
+            location.reload();
+        } else {
+            alert('❌ Upload failed. Please try again.');
+        }
+    } catch (error) {
+        console.error('Upload error:', error);
+        alert('❌ Upload failed. Please try again.');
+    }
+}
+
+async function deletePortfolioImage(imageUrl) {
+    if (!confirm('Delete this photo from your portfolio?')) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/vendor/delete-portfolio-image', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ image_url: imageUrl })
+        });
+
+        if (response.ok) {
+            alert('✅ Photo deleted successfully!');
+            location.reload();
+        } else {
+            alert('❌ Delete failed. Please try again.');
+        }
+    } catch (error) {
+        console.error('Delete error:', error);
+        alert('❌ Delete failed. Please try again.');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Criar Novo Evento{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; margin-top: 40px;">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <a href="/planner/dashboard" class="text-muted text-decoration-none d-inline-block mb-3">
+                <i class="bi bi-arrow-left"></i> Voltar ao Dashboard
+            </a>
+            <h2><i class="bi bi-plus-circle-fill text-primary"></i> Criar Novo Evento</h2>
+            <p class="text-muted">Preenche os dados básicos do teu evento</p>
+        </div>
+    </div>
+
+    <!-- Form Card -->
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <form method="POST" action="/planner/events/create" id="createEventForm">
+                <!-- Event Name -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Nome do Evento <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control form-control-lg"
+                           placeholder="Ex: Casamento Alex & Sam" required>
+                    <div class="form-text">O nome do teu evento (visível para ti e equipa)</div>
+                </div>
+
+                <!-- Event Date -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Data do Evento <span class="text-danger">*</span></label>
+                    <input type="date" name="event_date" class="form-control form-control-lg" required>
+                    <div class="form-text">Quando é que o evento vai acontecer?</div>
+                </div>
+
+                <!-- Event Type -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Tipo de Evento</label>
+                    <select name="event_type" class="form-select form-select-lg">
+                        <option value="wedding">💒 Casamento</option>
+                        <option value="birthday">🎂 Aniversário</option>
+                        <option value="corporate">💼 Corporativo</option>
+                        <option value="conference">🎤 Conferência</option>
+                        <option value="party">🎉 Festa</option>
+                        <option value="other">📅 Outro</option>
+                    </select>
+                </div>
+
+                <!-- Venue -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Local / Venue</label>
+                    <input type="text" name="venue_name" class="form-control form-control-lg"
+                           placeholder="Ex: Quinta da Beloura, Sintra">
+                    <div class="form-text">Onde vai ser o evento? (opcional)</div>
+                </div>
+
+                <!-- Status -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Status Inicial</label>
+                    <select name="status" class="form-select form-select-lg">
+                        <option value="planning" selected>📋 Planning (Planeamento)</option>
+                        <option value="ready">✅ Ready (Pronto)</option>
+                        <option value="in_progress">⚡ In Progress (Em Progresso)</option>
+                        <option value="completed">🎉 Completed (Completo)</option>
+                        <option value="cancelled">❌ Cancelled (Cancelado)</option>
+                    </select>
+                </div>
+
+                <!-- Description -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Descrição</label>
+                    <textarea name="description" class="form-control" rows="4"
+                              placeholder="Descreve o evento, estilo, preferências...&#10;Ex: Casamento ao ar livre com 150 convidados. Estilo rústico elegante."></textarea>
+                    <div class="form-text">Detalhes e notas sobre o evento (opcional)</div>
+                </div>
+
+                <div class="row">
+                    <!-- Expected Guests -->
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label fw-bold">Convidados Esperados</label>
+                        <input type="number" name="expected_guests" class="form-control form-control-lg"
+                               placeholder="150" min="0">
+                        <div class="form-text">Número estimado de convidados</div>
+                    </div>
+
+                    <!-- Budget -->
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label fw-bold">Orçamento (€)</label>
+                        <input type="number" name="budget" class="form-control form-control-lg"
+                               placeholder="25000" min="0" step="0.01">
+                        <div class="form-text">Orçamento total estimado</div>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="d-flex gap-3 mt-4">
+                    <a href="/planner/dashboard" class="btn btn-outline-secondary btn-lg">
+                        <i class="bi bi-x-circle"></i> Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary btn-lg flex-grow-1" id="submitBtn">
+                        <i class="bi bi-check-circle-fill"></i> Criar Evento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Help Card -->
+    <div class="card bg-light border-0 mt-4">
+        <div class="card-body">
+            <h6><i class="bi bi-lightbulb-fill text-warning"></i> Dica</h6>
+            <p class="mb-0 small text-muted">
+                Depois de criar o evento, podes adicionar tarefas, convidados, vendors e usar a Caroline AI
+                para processar notas de reuniões automaticamente!
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Form validation and loading state
+document.getElementById('createEventForm').addEventListener('submit', function(e) {
+    const form = this;
+    const nameInput = form.querySelector('input[name="name"]');
+    const dateInput = form.querySelector('input[name="event_date"]');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Validate name
+    if (!nameInput.value.trim()) {
+        e.preventDefault();
+        alert('Por favor preenche o nome do evento');
+        nameInput.focus();
+        return;
+    }
+
+    // Validate date
+    if (!dateInput.value) {
+        e.preventDefault();
+        alert('Por favor escolhe uma data para o evento');
+        dateInput.focus();
+        return;
+    }
+
+    // Check if date is in the past (warning, not blocking)
+    const selectedDate = new Date(dateInput.value);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (selectedDate < today) {
+        const proceed = confirm('⚠️ A data escolhida já passou. Queres continuar?');
+        if (!proceed) {
+            e.preventDefault();
+            return;
+        }
+    }
+
+    // Add loading state
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>A criar...';
+});
+</script>
+{% endblock %}

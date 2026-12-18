@@ -1,0 +1,248 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Configurações - EventFlow{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow">
+                <div class="card-header bg-planner text-white">
+                    <h4 class="mb-0"><i class="bi bi-person-gear"></i> Configurações do Perfil</h4>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Success Message -->
+                    {% if success %}
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle-fill"></i> {{ success }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+
+                    <!-- Error Message -->
+                    {% if error %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill"></i> {{ error }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+
+                    <!-- Profile Status -->
+                    <div class="mb-4 p-3 bg-light rounded">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Perfil Básico:</strong>
+                                {% if profile.basic_profile_completed %}
+                                    <span class="badge bg-success">Completo</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Incompleto</span>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Perfil Completo:</strong>
+                                {% if profile.full_profile_completed %}
+                                    <span class="badge bg-success">Completo</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Opcional</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="/planner/settings/update">
+                        <!-- BASIC PROFILE -->
+                        <h5 class="border-bottom pb-2 mb-3">
+                            <i class="bi bi-person-fill text-planner"></i> Perfil Básico (Obrigatório)
+                        </h5>
+
+                        <!-- Full Name -->
+                        <div class="mb-3">
+                            <label for="full_name" class="form-label">Nome Completo *</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="full_name"
+                                name="full_name"
+                                value="{{ profile.full_name or planner.name or '' }}"
+                                required
+                                minlength="2"
+                            >
+                            <div class="form-text">Teu nome ou nome da empresa</div>
+                        </div>
+
+                        <!-- Planner Type -->
+                        <div class="mb-3">
+                            <label class="form-label">Tipo de Planner *</label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input
+                                            class="form-check-input"
+                                            type="radio"
+                                            name="planner_type"
+                                            id="type_freelancer"
+                                            value="freelancer"
+                                            {% if profile.planner_type == 'freelancer' %}checked{% endif %}
+                                            required
+                                        >
+                                        <label class="form-check-label" for="type_freelancer">
+                                            <i class="bi bi-person"></i> Freelancer
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input
+                                            class="form-check-input"
+                                            type="radio"
+                                            name="planner_type"
+                                            id="type_company"
+                                            value="company"
+                                            {% if profile.planner_type == 'company' %}checked{% endif %}
+                                            required
+                                        >
+                                        <label class="form-check-label" for="type_company">
+                                            <i class="bi bi-building"></i> Empresa
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Timezone -->
+                        <div class="mb-3">
+                            <label for="timezone" class="form-label">Timezone</label>
+                            <select class="form-select" id="timezone" name="timezone">
+                                <option value="Europe/Lisbon" {% if profile.timezone == 'Europe/Lisbon' %}selected{% endif %}>Europe/Lisbon (Portugal)</option>
+                                <option value="Europe/London" {% if profile.timezone == 'Europe/London' %}selected{% endif %}>Europe/London (UK)</option>
+                                <option value="Europe/Paris" {% if profile.timezone == 'Europe/Paris' %}selected{% endif %}>Europe/Paris (França)</option>
+                                <option value="America/New_York" {% if profile.timezone == 'America/New_York' %}selected{% endif %}>America/New_York (USA Eastern)</option>
+                            </select>
+                        </div>
+
+                        <!-- Phone -->
+                        <div class="mb-4">
+                            <label for="phone" class="form-label">Telefone</label>
+                            <input
+                                type="tel"
+                                class="form-control"
+                                id="phone"
+                                name="phone"
+                                value="{{ planner.phone or '' }}"
+                                placeholder="+351 912 345 678"
+                            >
+                        </div>
+
+                        <!-- FULL PROFILE (Optional) -->
+                        <h5 class="border-bottom pb-2 mb-3">
+                            <i class="bi bi-star text-warning"></i> Perfil Completo (Opcional)
+                        </h5>
+
+                        <!-- Website -->
+                        <div class="mb-3">
+                            <label for="website" class="form-label">Website</label>
+                            <input
+                                type="url"
+                                class="form-control"
+                                id="website"
+                                name="website"
+                                value="{{ profile.website or '' }}"
+                                placeholder="https://www.exemplo.com"
+                            >
+                        </div>
+
+                        <!-- Portfolio -->
+                        <div class="mb-3">
+                            <label for="portfolio_url" class="form-label">Portfolio URL</label>
+                            <input
+                                type="url"
+                                class="form-control"
+                                id="portfolio_url"
+                                name="portfolio_url"
+                                value="{{ profile.portfolio_url or '' }}"
+                                placeholder="https://www.behance.net/..."
+                            >
+                            <div class="form-text">Link para teu portfolio, Behance, Instagram, etc.</div>
+                        </div>
+
+                        <!-- Location -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="city" class="form-label">Cidade</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="city"
+                                    name="city"
+                                    value="{{ profile.city or '' }}"
+                                    placeholder="Lisboa"
+                                >
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="country" class="form-label">País</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="country"
+                                    name="country"
+                                    value="{{ profile.country or 'Portugal' }}"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Bio -->
+                        <div class="mb-4">
+                            <label for="bio" class="form-label">Bio</label>
+                            <textarea
+                                class="form-control"
+                                id="bio"
+                                name="bio"
+                                rows="4"
+                                placeholder="Conta um pouco sobre ti e teu trabalho..."
+                            >{{ profile.bio or planner.bio or '' }}</textarea>
+                            <div class="form-text">Breve descrição profissional (até 500 caracteres)</div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-planner btn-lg">
+                                <i class="bi bi-save"></i> Guardar Alterações
+                            </button>
+                            <a href="/planner/dashboard" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Voltar ao Dashboard
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Verification Section -->
+            {% if profile.verified %}
+            <div class="card shadow mt-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-patch-check-fill"></i> Verificação:
+                        <span class="badge bg-light text-dark">{{ profile.verification_level|title }}</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="progress mb-3" style="height: 25px;">
+                        <div
+                            class="progress-bar bg-success"
+                            role="progressbar"
+                            style="width: {{ profile.verification_points }}%"
+                        >
+                            {{ profile.verification_points }} pontos
+                        </div>
+                    </div>
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle"></i>
+                        Bronze (31-60pts) | Silver (61-85pts) | Gold (86-100pts)
+                    </small>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

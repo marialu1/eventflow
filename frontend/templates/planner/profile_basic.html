@@ -1,0 +1,92 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Perfil Básico - EventFlow{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-6 mx-auto">
+            <!-- Progress Steps -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="badge bg-primary">Passo 1 de 3</span>
+                    <span class="text-muted small">Perfil Básico</span>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-primary" style="width: 33%"></div>
+                </div>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-person-fill"></i> Perfil Básico</h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if error %}
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i> {{ error }}
+                    </div>
+                    {% endif %}
+
+                    <p class="text-muted mb-4">
+                        Informação essencial para começares a usar o EventFlow.
+                    </p>
+
+                    <form method="POST" action="/planner/profile-basic">
+                        <!-- Nome Completo -->
+                        <div class="mb-3">
+                            <label for="full_name" class="form-label">Nome Completo *</label>
+                            <input
+                                type="text"
+                                class="form-control form-control-lg"
+                                id="full_name"
+                                name="full_name"
+                                value="{{ profile.full_name if profile else '' }}"
+                                required
+                                minlength="2"
+                                autofocus
+                                placeholder="Teu nome ou nome da empresa"
+                            >
+                        </div>
+
+                        <!-- Tipo de Planner -->
+                        <div class="mb-3">
+                            <label class="form-label">Tipo de Planner *</label>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="planner_type" id="type_freelancer" value="freelancer" required checked>
+                                    <label class="btn btn-outline-primary w-100 py-3" for="type_freelancer">
+                                        <i class="bi bi-person d-block fs-3"></i>
+                                        Freelancer
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="planner_type" id="type_company" value="company" required>
+                                    <label class="btn btn-outline-primary w-100 py-3" for="type_company">
+                                        <i class="bi bi-building d-block fs-3"></i>
+                                        Empresa
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Timezone -->
+                        <div class="mb-4">
+                            <label for="timezone" class="form-label">Timezone</label>
+                            <select class="form-select" id="timezone" name="timezone">
+                                <option value="Europe/Lisbon" selected>Europe/Lisbon (Portugal)</option>
+                                <option value="Europe/London">Europe/London (UK)</option>
+                                <option value="Europe/Paris">Europe/Paris (França)</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-arrow-right"></i> Continuar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,289 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Browse Vendors{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-shop"></i> Vendor Marketplace</h2>
+            <p class="text-muted">Browse and book professional vendors for your events</p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <label class="form-label mb-0 fw-bold text-muted">
+                            <i class="bi bi-funnel"></i> Filter by Type
+                        </label>
+                        <div class="input-group" style="max-width: 300px;">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+                            <input type="text" class="form-control border-start-0 ps-0"
+                                   placeholder="Search vendors..." id="vendorSearch">
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="/planner/vendors"
+                           class="filter-chip {% if not current_type %}active{% endif %}">
+                            <i class="bi bi-grid-3x3-gap"></i> All Vendors
+                        </a>
+                        {% for type in vendor_types %}
+                        <a href="/planner/vendors?vendor_type={{ type }}"
+                           class="filter-chip {% if current_type == type %}active{% endif %}">
+                            {% if type == 'photographer' %}<i class="bi bi-camera"></i>
+                            {% elif type == 'venue' %}<i class="bi bi-building"></i>
+                            {% elif type == 'catering' %}<i class="bi bi-cup-hot"></i>
+                            {% elif type == 'florist' %}<i class="bi bi-flower1"></i>
+                            {% elif type == 'dj' %}<i class="bi bi-music-note-beamed"></i>
+                            {% elif type == 'decorator' %}<i class="bi bi-palette"></i>
+                            {% else %}<i class="bi bi-star"></i>{% endif %}
+                            {{ type|title }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vendors Grid -->
+    {% if vendors %}
+    <div class="row g-4">
+        {% for vendor in vendors %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 vendor-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="card-title mb-1">{{ vendor.business_name }}</h5>
+                            <span class="badge bg-secondary">{{ vendor.vendor_type }}</span>
+                            {% if vendor.verified %}
+                            <span class="badge bg-success"><i class="bi bi-patch-check"></i> Verified</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if vendor.tagline %}
+                    <p class="text-muted mb-3"><em>"{{ vendor.tagline }}"</em></p>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <i class="bi bi-geo-alt text-muted"></i> {{ vendor.city or 'Location not specified' }}
+                    </div>
+
+                    <!-- Rating & Stats -->
+                    <div class="mb-3">
+                        {% if vendor.rating %}
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="text-warning me-2">
+                                {% for i in range(5) %}
+                                {% if i < (vendor.rating // 10) %}
+                                <i class="bi bi-star-fill"></i>
+                                {% else %}
+                                <i class="bi bi-star"></i>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                            <small class="text-muted">
+                                {{ vendor.rating / 10 }}/5.0 ({{ vendor.total_reviews or 0 }} reviews)
+                            </small>
+                        </div>
+                        {% else %}
+                        <div class="mb-2">
+                            <small class="text-muted">No ratings yet</small>
+                        </div>
+                        {% endif %}
+                        <small class="text-muted">
+                            <i class="bi bi-calendar-check"></i> {{ vendor.total_events_completed or 0 }} events completed
+                        </small>
+                    </div>
+
+                    <!-- Pricing -->
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-1">Starting Price:</h6>
+                        {% if vendor.base_rate %}
+                        <h4 class="text-planner mb-0">€{{ "%.2f"|format(vendor.base_rate / 100) }}</h4>
+                        {% else %}
+                        <h4 class="text-muted mb-0">Contact for pricing</h4>
+                        {% endif %}
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-planner" onclick="openChatWithPrompt('reservar {{ vendor.business_name }} para um evento')">
+                            <i class="bi bi-plus-circle"></i> Book for Event
+                        </button>
+                        <button class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#vendorModal{{ vendor.id }}">
+                            <i class="bi bi-eye"></i> View Details
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vendor Details Modal -->
+        <div class="modal fade" id="vendorModal{{ vendor.id }}" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">{{ vendor.business_name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Contact Information</h6>
+                                <p><strong>Email:</strong> {{ vendor.email }}</p>
+                                {% if vendor.phone %}
+                                <p><strong>Phone:</strong> {{ vendor.phone }}</p>
+                                {% endif %}
+                                <p><strong>Location:</strong> {{ vendor.city }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Business Details</h6>
+                                <p><strong>Type:</strong> {{ vendor.vendor_type }}</p>
+                                <p><strong>Base Rate:</strong>
+                                    {% if vendor.base_rate %}
+                                    €{{ "%.2f"|format(vendor.base_rate / 100) }}
+                                    {% else %}
+                                    Contact for pricing
+                                    {% endif %}
+                                </p>
+                                <p><strong>Events Completed:</strong> {{ vendor.total_events_completed }}</p>
+                            </div>
+                        </div>
+
+                        {% if vendor.tagline %}
+                        <hr>
+                        <h6>About</h6>
+                        <p>{{ vendor.tagline }}</p>
+                        {% endif %}
+
+                        {% if vendor.description %}
+                        <p>{{ vendor.description }}</p>
+                        {% endif %}
+
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                {% if vendor.rating %}
+                                <div class="text-warning">
+                                    {% for i in range(5) %}
+                                    {% if i < (vendor.rating // 10) %}
+                                    <i class="bi bi-star-fill"></i>
+                                    {% else %}
+                                    <i class="bi bi-star"></i>
+                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+                                <small class="text-muted">{{ vendor.rating / 10 }}/5.0 ({{ vendor.total_reviews or 0 }} reviews)</small>
+                                {% else %}
+                                <small class="text-muted">No ratings yet</small>
+                                {% endif %}
+                            </div>
+                            {% if vendor.verified %}
+                            <span class="badge bg-success"><i class="bi bi-patch-check"></i> Verified Vendor</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-planner">
+                            <i class="bi bi-plus-circle"></i> Book for Event
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-shop" style="font-size: 4rem; color: #ccc;"></i>
+            <h4 class="mt-3 mb-2">No vendors found</h4>
+            <p class="text-muted">
+                {% if current_type %}
+                Try a different vendor type or view all vendors.
+                {% else %}
+                No vendors are currently available.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Simple search functionality
+document.getElementById('vendorSearch').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const vendorCards = document.querySelectorAll('.vendor-card');
+
+    vendorCards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        const col = card.closest('.col-md-6');
+        if (text.includes(searchTerm)) {
+            col.style.display = '';
+        } else {
+            col.style.display = 'none';
+        }
+    });
+});
+
+// Add loading state to all booking buttons
+document.querySelectorAll('[onclick^="openChatWithPrompt"]').forEach(btn => {
+    const originalOnclick = btn.getAttribute('onclick');
+    btn.removeAttribute('onclick');
+
+    btn.addEventListener('click', function() {
+        // Add loading state
+        this.classList.add('btn-loading');
+        this.disabled = true;
+
+        // Execute original onclick
+        setTimeout(() => {
+            eval(originalOnclick);
+
+            // Remove loading state after chat opens
+            setTimeout(() => {
+                this.classList.remove('btn-loading');
+                this.disabled = false;
+            }, 500);
+        }, 100);
+    });
+});
+
+// Modal booking buttons
+document.querySelectorAll('.modal-footer .btn-planner').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const modal = this.closest('.modal');
+        const vendorName = modal.querySelector('.modal-title').textContent;
+
+        // Add loading state
+        this.classList.add('btn-loading');
+        this.disabled = true;
+
+        // Open chat with prompt
+        setTimeout(() => {
+            window.openChatWithPrompt(`reservar ${vendorName} para um evento`);
+
+            // Close modal and remove loading
+            bootstrap.Modal.getInstance(modal).hide();
+            this.classList.remove('btn-loading');
+            this.disabled = false;
+        }, 300);
+    });
+});
+</script>
+{% endblock %}

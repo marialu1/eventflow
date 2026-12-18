@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Vendor Dashboard{% endblock %} - EventFlow</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- EventFlow Modern UI 2026 -->
+    <link href="/static/css/custom.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/vendor.css">
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    {% if vendor %}
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, var(--ef-primary) 0%, var(--ef-secondary) 100%);">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/vendor/dashboard">
+                <i class="bi bi-shop"></i> EventFlow Vendor
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/vendor/dashboard">
+                            <i class="bi bi-speedometer2"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/vendor/opportunities">
+                            <i class="bi bi-binoculars"></i> Opportunities
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/vendor/bookings">
+                            <i class="bi bi-calendar-check"></i> Bookings
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/vendor/calendar">
+                            <i class="bi bi-calendar3"></i> Calendar
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/vendor/earnings">
+                            <i class="bi bi-graph-up-arrow"></i> Earnings
+                        </a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center text-white">
+                    <!-- Settings Menu Button -->
+                    <button class="btn btn-outline-light btn-sm me-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#settingsSidebar" aria-controls="settingsSidebar">
+                        <i class="bi bi-gear"></i>
+                    </button>
+
+                    <!-- Notifications Dropdown -->
+                    <div class="dropdown me-3">
+                        <button class="btn btn-outline-light btn-sm position-relative" type="button" id="notificationsDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-bell"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notificationBadge" style="display: none;">
+                                0
+                            </span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notificationsDropdown" style="width: 350px; max-height: 400px; overflow-y: auto;">
+                            <li class="dropdown-header d-flex justify-content-between align-items-center">
+                                <span>Notifications</span>
+                                <button class="btn btn-link btn-sm p-0 text-decoration-none" onclick="markAllRead()">Mark all read</button>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <div id="notificationsList">
+                                <li class="text-center text-muted py-3">
+                                    <i class="bi bi-bell-slash"></i>
+                                    <p class="mb-0 mt-2 small">No notifications</p>
+                                </li>
+                            </div>
+                        </ul>
+                    </div>
+
+                    <span>
+                        <i class="bi bi-person"></i> {{ vendor.business_name }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Settings Sidebar (Offcanvas) -->
+    {% if vendor %}
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="settingsSidebar" aria-labelledby="settingsSidebarLabel">
+        <div class="offcanvas-header" style="background: linear-gradient(135deg, var(--ef-primary) 0%, var(--ef-secondary) 100%);">
+            <h5 class="offcanvas-title text-white" id="settingsSidebarLabel">
+                <i class="bi bi-gear"></i> Settings
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="list-group list-group-flush">
+                <a href="/vendor/profile" class="list-group-item list-group-item-action d-flex align-items-center py-3">
+                    <div class="me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--ef-primary), var(--ef-secondary)); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-person-circle text-white" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0">Business Profile</h6>
+                        <small class="text-muted">Update your information</small>
+                    </div>
+                </a>
+
+                <a href="/vendor/pricing" class="list-group-item list-group-item-action d-flex align-items-center py-3">
+                    <div class="me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, #fbbf24, #fcd34d); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-tags text-white" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0">Pricing</h6>
+                        <small class="text-muted">Manage your rates</small>
+                    </div>
+                </a>
+
+                <div class="border-top my-2"></div>
+
+                <a href="/vendor/logout" class="list-group-item list-group-item-action d-flex align-items-center py-3 text-danger">
+                    <div class="me-3" style="width: 40px; height: 40px; background: #fee2e2; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-box-arrow-right text-danger" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0">Logout</h6>
+                        <small class="text-muted">Sign out of your account</small>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Vendor Info Card -->
+            <div class="p-3 mt-3">
+                <div class="card" style="background: linear-gradient(135deg, var(--ef-primary) 0%, var(--ef-secondary) 100%);">
+                    <div class="card-body text-white">
+                        <h6 class="mb-2"><i class="bi bi-shop"></i> {{ vendor.business_name }}</h6>
+                        <small class="opacity-75">{{ vendor.email }}</small>
+                        {% if vendor.vendor_type %}
+                        <div class="mt-2">
+                            <span class="badge bg-white text-dark">{{ vendor.vendor_type }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="{% if vendor %}py-4{% endif %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-light text-center text-muted py-3 mt-5">
+        <div class="container">
+            <small>© 2025 EventFlow - Vendor Dashboard</small>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom JS -->
+    <script src="/static/js/vendor.js"></script>
+
+    {% if vendor %}
+    <!-- Notifications Script -->
+    <script>
+        // Load notifications on page load and refresh every 30 seconds
+        let notificationsInterval;
+
+        function loadNotifications() {
+            fetch('/vendor/notifications')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        updateNotificationBadge(data.unread_count);
+                        renderNotifications(data.notifications);
+                    }
+                })
+                .catch(err => console.error('Error loading notifications:', err));
+        }
+
+        function updateNotificationBadge(count) {
+            const badge = document.getElementById('notificationBadge');
+            if (count > 0) {
+                badge.textContent = count > 9 ? '9+' : count;
+                badge.style.display = 'inline';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function renderNotifications(notifications) {
+            const container = document.getElementById('notificationsList');
+
+            if (notifications.length === 0) {
+                container.innerHTML = `
+                    <li class="text-center text-muted py-3">
+                        <i class="bi bi-bell-slash"></i>
+                        <p class="mb-0 mt-2 small">No notifications</p>
+                    </li>
+                `;
+                return;
+            }
+
+            container.innerHTML = notifications.map(n => {
+                const iconMap = {
+                    'new_booking': 'bi-calendar-plus text-primary',
+                    'booking_confirmed': 'bi-check-circle text-success',
+                    'booking_cancelled': 'bi-x-circle text-danger',
+                    'payment_received': 'bi-cash text-success',
+                    'upcoming_event': 'bi-clock text-warning',
+                    'message': 'bi-envelope text-info'
+                };
+
+                const icon = iconMap[n.type] || 'bi-bell text-secondary';
+                const bgClass = n.is_read ? '' : 'bg-light';
+                const timeAgo = formatTimeAgo(n.created_at);
+
+                return `
+                    <li>
+                        <a href="${n.action_url || '#'}" class="dropdown-item ${bgClass}" onclick="markRead(${n.id}, event)">
+                            <div class="d-flex">
+                                <div class="me-2">
+                                    <i class="bi ${icon}"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <strong class="d-block">${n.title}</strong>
+                                    <small class="text-muted">${n.message}</small>
+                                    <div class="text-muted" style="font-size: 0.75rem;">${timeAgo}</div>
+                                </div>
+                                ${!n.is_read ? '<span class="badge bg-primary">New</span>' : ''}
+                            </div>
+                        </a>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        function formatTimeAgo(dateStr) {
+            const date = new Date(dateStr);
+            const now = new Date();
+            const seconds = Math.floor((now - date) / 1000);
+
+            if (seconds < 60) return 'Just now';
+            if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
+            if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
+            if (seconds < 604800) return Math.floor(seconds / 86400) + 'd ago';
+            return date.toLocaleDateString();
+        }
+
+        function markRead(notificationId, event) {
+            fetch(`/vendor/notifications/${notificationId}/read`, {
+                method: 'POST'
+            }).then(() => {
+                loadNotifications();
+            });
+        }
+
+        function markAllRead() {
+            fetch('/vendor/notifications/mark-all-read', {
+                method: 'POST'
+            }).then(() => {
+                loadNotifications();
+            });
+        }
+
+        // Load notifications on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadNotifications();
+            // Refresh every 30 seconds
+            notificationsInterval = setInterval(loadNotifications, 30000);
+        });
+    </script>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
